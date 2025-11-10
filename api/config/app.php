@@ -21,5 +21,3 @@ define('LOG_FILE', __DIR__ . '/../logs/api.log');
 
 define('JWT_SECRET', 'formbuilder_secret_key_2024_change_in_production');
 define('JWT_EXPIRATION', 86400); // 24 horas
-?>
-

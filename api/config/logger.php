@@ -34,5 +34,3 @@ class Logger {
         file_put_contents(LOG_FILE, $logMessage, FILE_APPEND);
     }
 }
-?>
-

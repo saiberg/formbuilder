@@ -130,5 +130,3 @@ class BaseController {
         return $this->validateJWT($token);
     }
 }
-?>
-
