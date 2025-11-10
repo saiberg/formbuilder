@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>FormBuilder - Editar Formulario</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+    <link rel="alternate icon" href="../assets/img/favicon.ico">
+    
+    <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
+    <link href="../assets/css/cassie.css" rel="stylesheet">
+    
+    <style>
+        body {
+            display: none;
+        }
+        body.content-visible {
+            display: block;
+        }
+        .campo-item {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #f9f9f9;
+        }
+    </style>
+    
+    <script src="../assets/js/token-validation.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div>
+                <a href="../index.html" class="sidebar-logo"><span>FormBuilder</span></a>
+            </div>
+        </div>
+        <div class="sidebar-body">
+            <ul class="nav nav-sidebar">
+                <li class="nav-item"><a href="../index.html" class="nav-link"><i data-feather="home"></i> Inicio</a></li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="content content-page">
+        <div class="header">
+            <div class="header-right">
+                <div class="dropdown dropdown-loggeduser">
+                    <a href="" class="dropdown-link" data-toggle="dropdown">
+                        <div class="avatar avatar-sm">
+                            <span class="avatar-initial rounded-circle bg-primary nombre-usuario-initial">U</span>
+                        </div>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <div class="dropdown-menu-header">
+                            <h6 class="nombre-usuario">Usuario</h6>
+                        </div>
+                        <div class="dropdown-menu-body">
+                            <a onclick="cerrarSesion()" class="dropdown-item"><i data-feather="log-out"></i> Cerrar Sesión</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-header">
+            <div>
+                <h4 class="content-title">Editar Formulario</h4>
+            </div>
+        </div>
+        
+        <div class="content-body">
+            <div class="card">
+                <div class="card-body">
+                    <form id="formularioForm">
+                        <div class="form-group">
+                            <label>Nombre del Formulario *</label>
+                            <input type="text" id="nombre" class="form-control" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Descripción</label>
+                            <textarea id="descripcion" class="form-control" rows="3"></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Layout de Campos *</label>
+                            <select id="layout" class="form-control" required>
+                                <option value="vertical">Vertical (uno debajo del otro)</option>
+                                <option value="horizontal">Horizontal (uno al lado del otro)</option>
+                            </select>
+                            <small class="form-text text-muted">Define cómo se mostrarán los campos al llenar el formulario</small>
+                        </div>
+                        
+                        <hr>
+                        
+                        <h5>Campos Maestro</h5>
+                        <p class="text-muted">Límite: <span id="limiteMaestro">10</span> campos</p>
+                        <div id="camposMaestroList"></div>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="agregarCampoMaestro()">
+                            <i data-feather="plus"></i> Agregar Campo Maestro
+                        </button>
+                        
+                        <hr>
+                        
+                        <h5>Campos Detalle</h5>
+                        <p class="text-muted">Límite: <span id="limiteDetalle">20</span> campos</p>
+                        <div id="camposDetalleList"></div>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="agregarCampoDetalle()">
+                            <i data-feather="plus"></i> Agregar Campo Detalle
+                        </button>
+                        
+                        <hr>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i data-feather="save"></i> Guardar Cambios
+                        </button>
+                        <a href="../index.html" class="btn btn-secondary">Cancelar</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../lib/jquery/jquery.min.js"></script>
+    <script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="../lib/feather-icons/feather.min.js"></script>
+    <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+    
+    <script>
+        let formulario = null;
+        let contadorMaestro = 0;
+        let contadorDetalle = 0;
+        let maxCamposMaestro = 10;
+        let maxCamposDetalle = 20;
+        
+        async function inicializarApp() {
+            try {
+                const tokenValido = await validarToken();
+                if (!tokenValido) {
+                    return;
+                }
+                
+                document.body.classList.add('content-visible');
+                actualizarInfoUsuario();
+                
+                maxCamposMaestro = parseInt(localStorage.getItem('max_campos_maestro')) || 10;
+                maxCamposDetalle = parseInt(localStorage.getItem('max_campos_detalle')) || 20;
+                
+                document.getElementById('limiteMaestro').textContent = maxCamposMaestro;
+                document.getElementById('limiteDetalle').textContent = maxCamposDetalle;
+                
+                const urlParams = new URLSearchParams(window.location.search);
+                const idformulario = urlParams.get('id');
+                
+                if (idformulario) {
+                    await cargarFormulario(idformulario);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                window.location.href = 'page-signin.html';
+            }
+        }
+        
+        function actualizarInfoUsuario() {
+            const nombre = localStorage.getItem('NombreUsuario') || localStorage.getItem('owner') || 'Usuario';
+            const inicial = nombre.charAt(0).toUpperCase();
+            document.querySelectorAll('.nombre-usuario').forEach(el => el.textContent = nombre);
+            document.querySelectorAll('.nombre-usuario-initial').forEach(el => el.textContent = inicial);
+        }
+        
+        async function cargarFormulario(idformulario) {
+            try {
+                const response = await fetch(`../api/formulario/${idformulario}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    formulario = data.data;
+                    
+                    document.getElementById('nombre').value = formulario.nombre;
+                    document.getElementById('descripcion').value = formulario.descripcion || '';
+                    document.getElementById('layout').value = formulario.layout || 'vertical';
+                    
+                    // Cargar campos maestro
+                    if (formulario.campos_maestro && formulario.campos_maestro.length > 0) {
+                        formulario.campos_maestro.forEach(campo => {
+                            agregarCampoMaestro(campo);
+                        });
+                    }
+                    
+                    // Cargar campos detalle
+                    if (formulario.campos_detalle && formulario.campos_detalle.length > 0) {
+                        formulario.campos_detalle.forEach(campo => {
+                            agregarCampoDetalle(campo);
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al cargar el formulario');
+            }
+        }
+        
+        function agregarCampoMaestro(campoExistente = null) {
+            if (contadorMaestro >= maxCamposMaestro) {
+                alert('Has alcanzado el límite de campos maestro');
+                return;
+            }
+            
+            const div = document.createElement('div');
+            div.className = 'campo-item';
+            const id = campoExistente ? campoExistente.idcampo : `new-maestro-${contadorMaestro}`;
+            div.id = `campo-maestro-${id}`;
+            div.innerHTML = `
+                <h6>Campo Maestro ${contadorMaestro + 1}</h6>
+                <div class="row">
+                    <div class="col-md-4">
+                        <label>Nombre del Campo *</label>
+                        <input type="text" class="form-control campo-nombre" value="${campoExistente ? campoExistente.nombre_campo : ''}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label>Etiqueta *</label>
+                        <input type="text" class="form-control campo-etiqueta" value="${campoExistente ? campoExistente.etiqueta : ''}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label>Tipo *</label>
+                        <select class="form-control campo-tipo" required>
+                            <option value="text" ${campoExistente && campoExistente.tipo_campo === 'text' ? 'selected' : ''}>Texto</option>
+                            <option value="number" ${campoExistente && campoExistente.tipo_campo === 'number' ? 'selected' : ''}>Número</option>
+                            <option value="date" ${campoExistente && campoExistente.tipo_campo === 'date' ? 'selected' : ''}>Fecha</option>
+                            <option value="email" ${campoExistente && campoExistente.tipo_campo === 'email' ? 'selected' : ''}>Email</option>
+                            <option value="select" ${campoExistente && campoExistente.tipo_campo === 'select' ? 'selected' : ''}>Select</option>
+                            <option value="textarea" ${campoExistente && campoExistente.tipo_campo === 'textarea' ? 'selected' : ''}>Textarea</option>
+                            <option value="calculado" ${campoExistente && campoExistente.tipo_campo === 'calculado' ? 'selected' : ''}>Calculado</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <label>&nbsp;</label>
+                        <button type="button" class="btn btn-sm btn-danger btn-block" onclick="eliminarCampo('campo-maestro-${id}', ${campoExistente ? campoExistente.idcampo : 'null'})">
+                            <i data-feather="trash-2"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-6">
+                        <label>
+                            <input type="checkbox" class="campo-requerido" ${campoExistente && campoExistente.requerido ? 'checked' : ''}> Requerido
+                        </label>
+                    </div>
+                </div>
+                <div class="row mt-2 campo-opciones-container" style="display: ${campoExistente && campoExistente.tipo_campo === 'select' ? 'block' : 'none'};">
+                    <div class="col-md-12">
+                        <label>Opciones del Select (una por línea) *</label>
+                        <textarea class="form-control campo-opciones" rows="3" placeholder="Opción 1&#10;Opción 2&#10;Opción 3">${campoExistente && campoExistente.opciones ? JSON.parse(campoExistente.opciones).join('\n') : ''}</textarea>
+                        <small class="form-text text-muted">Ingresa cada opción en una línea separada</small>
+                    </div>
+                </div>
+                <div class="row mt-2 campo-formula-container" style="display: ${campoExistente && campoExistente.tipo_campo === 'calculado' ? 'block' : 'none'};">
+                    <div class="col-md-12">
+                        <label>Fórmula *</label>
+                        <input type="text" class="form-control campo-formula" placeholder="Ej: {cantidad} * {precio_unitario}" value="${campoExistente && campoExistente.validacion ? (() => { try { return JSON.parse(campoExistente.validacion).formula || ''; } catch(e) { return ''; } })() : ''}">
+                        <small class="form-text text-muted">
+                            Usa {nombre_campo} para referenciar otros campos. Ejemplos: <br>
+                            <code>{cantidad} * {precio_unitario}</code> | 
+                            <code>{subtotal} * 0.16</code> | 
+                            <code>({precio} - {descuento}) * {cantidad}</code>
+                        </small>
+                    </div>
+                </div>
+                ${campoExistente ? `<input type="hidden" class="campo-id" value="${campoExistente.idcampo}">` : ''}
+            `;
+            
+            document.getElementById('camposMaestroList').appendChild(div);
+            
+            // Agregar listener para mostrar/ocultar opciones y fórmula cuando cambia el tipo
+            const tipoSelect = div.querySelector('.campo-tipo');
+            const opcionesContainer = div.querySelector('.campo-opciones-container');
+            const formulaContainer = div.querySelector('.campo-formula-container');
+            tipoSelect.addEventListener('change', function() {
+                if (this.value === 'select') {
+                    opcionesContainer.style.display = 'block';
+                    formulaContainer.style.display = 'none';
+                } else if (this.value === 'calculado') {
+                    opcionesContainer.style.display = 'none';
+                    formulaContainer.style.display = 'block';
+                } else {
+                    opcionesContainer.style.display = 'none';
+                    formulaContainer.style.display = 'none';
+                }
+            });
+            
+            contadorMaestro++;
+            feather.replace();
+        }
+        
+        function agregarCampoDetalle(campoExistente = null) {
+            if (contadorDetalle >= maxCamposDetalle) {
+                alert('Has alcanzado el límite de campos detalle');
+                return;
+            }
+            
+            const div = document.createElement('div');
+            div.className = 'campo-item';
+            const id = campoExistente ? campoExistente.idcampo : `new-detalle-${contadorDetalle}`;
+            div.id = `campo-detalle-${id}`;
+            div.innerHTML = `
+                <h6>Campo Detalle ${contadorDetalle + 1}</h6>
+                <div class="row">
+                    <div class="col-md-4">
+                        <label>Nombre del Campo *</label>
+                        <input type="text" class="form-control campo-nombre" value="${campoExistente ? campoExistente.nombre_campo : ''}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label>Etiqueta *</label>
+                        <input type="text" class="form-control campo-etiqueta" value="${campoExistente ? campoExistente.etiqueta : ''}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label>Tipo *</label>
+                        <select class="form-control campo-tipo" required>
+                            <option value="text" ${campoExistente && campoExistente.tipo_campo === 'text' ? 'selected' : ''}>Texto</option>
+                            <option value="number" ${campoExistente && campoExistente.tipo_campo === 'number' ? 'selected' : ''}>Número</option>
+                            <option value="date" ${campoExistente && campoExistente.tipo_campo === 'date' ? 'selected' : ''}>Fecha</option>
+                            <option value="email" ${campoExistente && campoExistente.tipo_campo === 'email' ? 'selected' : ''}>Email</option>
+                            <option value="select" ${campoExistente && campoExistente.tipo_campo === 'select' ? 'selected' : ''}>Select</option>
+                            <option value="textarea" ${campoExistente && campoExistente.tipo_campo === 'textarea' ? 'selected' : ''}>Textarea</option>
+                            <option value="calculado" ${campoExistente && campoExistente.tipo_campo === 'calculado' ? 'selected' : ''}>Calculado</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <label>&nbsp;</label>
+                        <button type="button" class="btn btn-sm btn-danger btn-block" onclick="eliminarCampo('campo-detalle-${id}', ${campoExistente ? campoExistente.idcampo : 'null'})">
+                            <i data-feather="trash-2"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-6">
+                        <label>
+                            <input type="checkbox" class="campo-requerido" ${campoExistente && campoExistente.requerido ? 'checked' : ''}> Requerido
+                        </label>
+                    </div>
+                </div>
+                <div class="row mt-2 campo-opciones-container" style="display: ${campoExistente && campoExistente.tipo_campo === 'select' ? 'block' : 'none'};">
+                    <div class="col-md-12">
+                        <label>Opciones del Select (una por línea) *</label>
+                        <textarea class="form-control campo-opciones" rows="3" placeholder="Opción 1&#10;Opción 2&#10;Opción 3">${campoExistente && campoExistente.opciones ? JSON.parse(campoExistente.opciones).join('\n') : ''}</textarea>
+                        <small class="form-text text-muted">Ingresa cada opción en una línea separada</small>
+                    </div>
+                </div>
+                <div class="row mt-2 campo-formula-container" style="display: ${campoExistente && campoExistente.tipo_campo === 'calculado' ? 'block' : 'none'};">
+                    <div class="col-md-12">
+                        <label>Fórmula *</label>
+                        <input type="text" class="form-control campo-formula" placeholder="Ej: {cantidad} * {precio_unitario}" value="${campoExistente && campoExistente.validacion ? (() => { try { return JSON.parse(campoExistente.validacion).formula || ''; } catch(e) { return ''; } })() : ''}">
+                        <small class="form-text text-muted">
+                            Usa {nombre_campo} para referenciar otros campos. Ejemplos: <br>
+                            <code>{cantidad} * {precio_unitario}</code> | 
+                            <code>{subtotal} * 0.16</code> | 
+                            <code>({precio} - {descuento}) * {cantidad}</code>
+                        </small>
+                    </div>
+                </div>
+                ${campoExistente ? `<input type="hidden" class="campo-id" value="${campoExistente.idcampo}">` : ''}
+            `;
+            
+            document.getElementById('camposDetalleList').appendChild(div);
+            
+            // Agregar listener para mostrar/ocultar opciones y fórmula cuando cambia el tipo
+            const tipoSelect = div.querySelector('.campo-tipo');
+            const opcionesContainer = div.querySelector('.campo-opciones-container');
+            const formulaContainer = div.querySelector('.campo-formula-container');
+            tipoSelect.addEventListener('change', function() {
+                if (this.value === 'select') {
+                    opcionesContainer.style.display = 'block';
+                    formulaContainer.style.display = 'none';
+                } else if (this.value === 'calculado') {
+                    opcionesContainer.style.display = 'none';
+                    formulaContainer.style.display = 'block';
+                } else {
+                    opcionesContainer.style.display = 'none';
+                    formulaContainer.style.display = 'none';
+                }
+            });
+            
+            contadorDetalle++;
+            feather.replace();
+        }
+        
+        async function eliminarCampo(id, idcampo) {
+            if (idcampo) {
+                // Eliminar campo existente
+                const tipo = id.includes('maestro') ? 'maestro' : 'detalle';
+                try {
+                    const response = await fetch(`../api/formulario/${formulario.idformulario}/campos-${tipo}?idcampo=${idcampo}`, {
+                        method: 'DELETE',
+                        headers: getAuthHeaders()
+                    });
+                    
+                    if (response.ok) {
+                        document.getElementById(id).remove();
+                        if (tipo === 'maestro') contadorMaestro--;
+                        else contadorDetalle--;
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                }
+            } else {
+                // Eliminar campo nuevo
+                document.getElementById(id).remove();
+                if (id.includes('maestro')) contadorMaestro--;
+                else contadorDetalle--;
+            }
+        }
+        
+        document.getElementById('formularioForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!formulario) {
+                alert('Formulario no cargado');
+                return;
+            }
+            
+            const nombre = document.getElementById('nombre').value;
+            const descripcion = document.getElementById('descripcion').value;
+            
+            if (!nombre) {
+                alert('El nombre del formulario es requerido');
+                return;
+            }
+            
+            try {
+                const layout = document.getElementById('layout').value;
+                
+                // Actualizar formulario
+                const response = await fetch(`../api/formulario/${formulario.idformulario}`, {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({
+                        nombre,
+                        descripcion,
+                        layout: layout || 'vertical'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Actualizar y agregar campos maestro
+                    const camposMaestro = document.querySelectorAll('#camposMaestroList .campo-item');
+                    for (const campo of camposMaestro) {
+                        const idInput = campo.querySelector('.campo-id');
+                        const nombreCampo = campo.querySelector('.campo-nombre').value;
+                        const etiqueta = campo.querySelector('.campo-etiqueta').value;
+                        const tipo = campo.querySelector('.campo-tipo').value;
+                        const requerido = campo.querySelector('.campo-requerido').checked ? 1 : 0;
+                        
+                        // Obtener opciones si es tipo select
+                        let opciones = null;
+                        if (tipo === 'select') {
+                            const opcionesTextarea = campo.querySelector('.campo-opciones');
+                            if (opcionesTextarea) {
+                                const opcionesTexto = opcionesTextarea.value.trim();
+                                if (opcionesTexto) {
+                                    // Convertir líneas en array JSON
+                                    const opcionesArray = opcionesTexto.split('\n')
+                                        .map(line => line.trim())
+                                        .filter(line => line.length > 0);
+                                    opciones = JSON.stringify(opcionesArray);
+                                }
+                            }
+                        }
+                        
+                        // Obtener fórmula si es tipo calculado
+                        let validacion = null;
+                        if (tipo === 'calculado') {
+                            const formulaInput = campo.querySelector('.campo-formula');
+                            if (formulaInput) {
+                                const formula = formulaInput.value.trim();
+                                if (formula) {
+                                    // Guardar la fórmula en validacion como JSON
+                                    validacion = JSON.stringify({ formula: formula });
+                                }
+                            }
+                        }
+                        
+                        if (nombreCampo && etiqueta && tipo) {
+                            const campoData = {
+                                nombre_campo: nombreCampo,
+                                etiqueta,
+                                tipo_campo: tipo,
+                                requerido,
+                                orden: 0
+                            };
+                            
+                            if (opciones) {
+                                campoData.opciones = opciones;
+                            }
+                            
+                            if (validacion) {
+                                campoData.validacion = validacion;
+                            }
+                            
+                            if (!idInput) { // Es un campo nuevo
+                                await fetch(`../api/formulario/${formulario.idformulario}/campos-maestro`, {
+                                    method: 'POST',
+                                    headers: getAuthHeaders(),
+                                    body: JSON.stringify(campoData)
+                                });
+                            } else { // Actualizar campo existente: eliminar y recrear
+                                const idcampo = parseInt(idInput.value);
+                                // Eliminar campo existente
+                                await fetch(`../api/formulario/${formulario.idformulario}/campos-maestro?idcampo=${idcampo}`, {
+                                    method: 'DELETE',
+                                    headers: getAuthHeaders()
+                                });
+                                // Crear campo con datos actualizados
+                                await fetch(`../api/formulario/${formulario.idformulario}/campos-maestro`, {
+                                    method: 'POST',
+                                    headers: getAuthHeaders(),
+                                    body: JSON.stringify(campoData)
+                                });
+                            }
+                        }
+                    }
+                    
+                    // Actualizar y agregar campos detalle
+                    const camposDetalle = document.querySelectorAll('#camposDetalleList .campo-item');
+                    for (const campo of camposDetalle) {
+                        const idInput = campo.querySelector('.campo-id');
+                        const nombreCampo = campo.querySelector('.campo-nombre').value;
+                        const etiqueta = campo.querySelector('.campo-etiqueta').value;
+                        const tipo = campo.querySelector('.campo-tipo').value;
+                        const requerido = campo.querySelector('.campo-requerido').checked ? 1 : 0;
+                        
+                        // Obtener opciones si es tipo select
+                        let opciones = null;
+                        if (tipo === 'select') {
+                            const opcionesTextarea = campo.querySelector('.campo-opciones');
+                            if (opcionesTextarea) {
+                                const opcionesTexto = opcionesTextarea.value.trim();
+                                if (opcionesTexto) {
+                                    // Convertir líneas en array JSON
+                                    const opcionesArray = opcionesTexto.split('\n')
+                                        .map(line => line.trim())
+                                        .filter(line => line.length > 0);
+                                    opciones = JSON.stringify(opcionesArray);
+                                }
+                            }
+                        }
+                        
+                        // Obtener fórmula si es tipo calculado
+                        let validacion = null;
+                        if (tipo === 'calculado') {
+                            const formulaInput = campo.querySelector('.campo-formula');
+                            if (formulaInput) {
+                                const formula = formulaInput.value.trim();
+                                if (formula) {
+                                    // Guardar la fórmula en validacion como JSON
+                                    validacion = JSON.stringify({ formula: formula });
+                                }
+                            }
+                        }
+                        
+                        if (nombreCampo && etiqueta && tipo) {
+                            const campoData = {
+                                nombre_campo: nombreCampo,
+                                etiqueta,
+                                tipo_campo: tipo,
+                                requerido,
+                                orden: 0
+                            };
+                            
+                            if (opciones) {
+                                campoData.opciones = opciones;
+                            }
+                            
+                            if (validacion) {
+                                campoData.validacion = validacion;
+                            }
+                            
+                            if (!idInput) { // Es un campo nuevo
+                                await fetch(`../api/formulario/${formulario.idformulario}/campos-detalle`, {
+                                    method: 'POST',
+                                    headers: getAuthHeaders(),
+                                    body: JSON.stringify(campoData)
+                                });
+                            } else { // Actualizar campo existente: eliminar y recrear
+                                const idcampo = parseInt(idInput.value);
+                                // Eliminar campo existente
+                                await fetch(`../api/formulario/${formulario.idformulario}/campos-detalle?idcampo=${idcampo}`, {
+                                    method: 'DELETE',
+                                    headers: getAuthHeaders()
+                                });
+                                // Crear campo con datos actualizados
+                                await fetch(`../api/formulario/${formulario.idformulario}/campos-detalle`, {
+                                    method: 'POST',
+                                    headers: getAuthHeaders(),
+                                    body: JSON.stringify(campoData)
+                                });
+                            }
+                        }
+                    }
+                    
+                    alert('Formulario actualizado exitosamente');
+                    window.location.href = '../index.html';
+                } else {
+                    alert('Error al actualizar el formulario: ' + (data.error || 'Error desconocido'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al actualizar el formulario');
+            }
+        });
+        
+        document.addEventListener('DOMContentLoaded', inicializarApp);
+    </script>
+</body>
+</html>
+

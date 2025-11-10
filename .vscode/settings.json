@@ -1,0 +1,11 @@
+{
+    "php.validate.executablePath": "C:\\xampp\\php\\php.exe",
+    "php.debug.executablePath": "C:\\xampp\\php\\php.exe",
+    "php.debug.breakpointValidation": true,
+    "php.debug.port": 9000,
+    "php.debug.xdebugSettings": {
+        "max_children": 128,
+        "max_data": 512,
+        "max_depth": 3
+    }
+}

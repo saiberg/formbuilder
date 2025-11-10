@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>FormBuilder - Dashboard</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+    <link rel="alternate icon" href="../assets/img/favicon.ico">
+    
+    <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
+    <link href="../lib/chart.js/Chart.min.css" rel="stylesheet">
+    <link href="../assets/css/cassie.css" rel="stylesheet">
+    
+    <style>
+        body {
+            display: none;
+        }
+        body.content-visible {
+            display: block;
+        }
+        
+        /* Estilos mejorados para el modal */
+        #modalRegistro .modal-content {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        #modalRegistro .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom: none;
+            padding: 1.5rem;
+        }
+        
+        #modalRegistro .modal-header .modal-title {
+            font-weight: 600;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        #modalRegistro .modal-header .modal-title::before {
+            content: "📋";
+            font-size: 1.5rem;
+        }
+        
+        #modalRegistro .modal-header .close {
+            color: white;
+            opacity: 0.9;
+            text-shadow: none;
+            font-size: 1.5rem;
+            font-weight: 300;
+        }
+        
+        #modalRegistro .modal-header .close:hover {
+            opacity: 1;
+        }
+        
+        #modalRegistro .modal-body {
+            padding: 2rem;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        
+        #modalRegistro .modal-body h6 {
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        #modalRegistro .modal-body .table {
+            margin-bottom: 0;
+        }
+        
+        #modalRegistro .modal-body .table thead th {
+            background-color: #f8f9fa;
+            color: #495057;
+            font-weight: 600;
+            border-bottom: 2px solid #dee2e6;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+        
+        #modalRegistro .modal-body .table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        #modalRegistro .modal-body .table tbody td {
+            vertical-align: middle;
+        }
+        
+        #modalRegistro .modal-footer {
+            border-top: 1px solid #e9ecef;
+            padding: 1rem 1.5rem;
+            background-color: #f8f9fa;
+        }
+        
+        #modalRegistro .modal-footer .btn {
+            border-radius: 6px;
+            padding: 0.5rem 1.5rem;
+            font-weight: 500;
+        }
+        
+        /* Estilos para información básica */
+        #modalRegistro .modal-body > div:first-child {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+        }
+        
+        #modalRegistro .modal-body > div:first-child strong {
+            color: #495057;
+        }
+        
+        /* Scrollbar personalizado */
+        #modalRegistro .modal-body::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        #modalRegistro .modal-body::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        #modalRegistro .modal-body::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+        
+        #modalRegistro .modal-body::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+    </style>
+    
+    <script src="../assets/js/token-validation.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div>
+                <a href="../index.html" class="sidebar-logo"><span>FormBuilder</span></a>
+            </div>
+        </div>
+        <div class="sidebar-body">
+            <ul class="nav nav-sidebar">
+                <li class="nav-item"><a href="../index.html" class="nav-link"><i data-feather="home"></i> Inicio</a></li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="content content-page">
+        <div class="header">
+            <div class="header-right">
+                <div class="dropdown dropdown-loggeduser">
+                    <a href="" class="dropdown-link" data-toggle="dropdown">
+                        <div class="avatar avatar-sm">
+                            <span class="avatar-initial rounded-circle bg-primary nombre-usuario-initial">U</span>
+                        </div>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <div class="dropdown-menu-header">
+                            <h6 class="nombre-usuario">Usuario</h6>
+                        </div>
+                        <div class="dropdown-menu-body">
+                            <a onclick="cerrarSesion()" class="dropdown-item"><i data-feather="log-out"></i> Cerrar Sesión</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-header">
+            <div>
+                <h4 class="content-title" id="formularioNombre">Dashboard</h4>
+            </div>
+        </div>
+        
+        <div class="content-body">
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">Total Registros</h5>
+                            <h2 id="totalRegistros">0</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">Registros por Mes</h5>
+                            <canvas id="chartRegistros"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5>Registros Recientes</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Fecha</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="registrosTable">
+                                <tr>
+                                    <td colspan="3" class="text-center">Cargando...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal para ver detalles del registro -->
+    <div class="modal fade" id="modalRegistro" tabindex="-1" role="dialog" aria-labelledby="modalRegistroLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalRegistroLabel">Detalle del Registro</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body" id="modalRegistroBody">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="sr-only">Cargando...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../lib/jquery/jquery.min.js"></script>
+    <script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="../lib/feather-icons/feather.min.js"></script>
+    <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+    <script src="../lib/chart.js/Chart.min.js"></script>
+    
+    <script>
+        let formulario = null;
+        let chartRegistros = null;
+        
+        async function inicializarApp() {
+            try {
+                const tokenValido = await validarToken();
+                if (!tokenValido) {
+                    return;
+                }
+                
+                document.body.classList.add('content-visible');
+                actualizarInfoUsuario();
+                
+                const urlParams = new URLSearchParams(window.location.search);
+                const idformulario = urlParams.get('id');
+                
+                if (!idformulario) {
+                    alert('ID de formulario no proporcionado');
+                    window.location.href = '../index.html';
+                    return;
+                }
+                
+                await cargarFormulario(idformulario);
+                await cargarRegistros(idformulario);
+                await cargarEstadisticas(idformulario);
+            } catch (error) {
+                console.error('Error:', error);
+                window.location.href = 'page-signin.html';
+            }
+        }
+        
+        function actualizarInfoUsuario() {
+            const nombre = localStorage.getItem('NombreUsuario') || localStorage.getItem('owner') || 'Usuario';
+            const inicial = nombre.charAt(0).toUpperCase();
+            document.querySelectorAll('.nombre-usuario').forEach(el => el.textContent = nombre);
+            document.querySelectorAll('.nombre-usuario-initial').forEach(el => el.textContent = inicial);
+        }
+        
+        async function cargarFormulario(idformulario) {
+            try {
+                const response = await fetch(`../api/formulario/${idformulario}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    formulario = data.data;
+                    document.getElementById('formularioNombre').textContent = `Dashboard: ${formulario.nombre}`;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        async function cargarRegistros(idformulario) {
+            try {
+                const response = await fetch(`../api/registro/${idformulario}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                console.log('Respuesta de cargarRegistros:', data);
+                
+                if (data.success && data.data) {
+                    const tbody = document.getElementById('registrosTable');
+                    tbody.innerHTML = '';
+                    
+                    // Asegurar que data.data es un array
+                    const registros = Array.isArray(data.data) ? data.data : [];
+                    
+                    if (registros.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="3" class="text-center">No hay registros</td></tr>';
+                        return;
+                    }
+                    
+                    registros.forEach(registro => {
+                        const tr = document.createElement('tr');
+                        const fecha = new Date(registro.fecha_registro).toLocaleString('es-ES');
+                        tr.innerHTML = `
+                            <td>${registro.idregistro}</td>
+                            <td>${fecha}</td>
+                            <td>
+                                <button class="btn btn-sm btn-info" onclick="verRegistro(${registro.idregistro})">
+                                    <i data-feather="eye"></i> Ver
+                                </button>
+                                <button class="btn btn-sm btn-warning ml-2" onclick="editarRegistro(${registro.idregistro})">
+                                    <i data-feather="edit"></i> Editar
+                                </button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                    
+                    feather.replace();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        async function cargarEstadisticas(idformulario) {
+            try {
+                const response = await fetch(`../api/formulario/${idformulario}/estadisticas`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    document.getElementById('totalRegistros').textContent = data.data.total_registros || 0;
+                    
+                    // Crear gráfico
+                    const ctx = document.getElementById('chartRegistros').getContext('2d');
+                    const registrosPorMes = data.data.registros_por_mes || [];
+                    
+                    const labels = registrosPorMes.map(r => r.mes).reverse();
+                    const valores = registrosPorMes.map(r => r.cantidad).reverse();
+                    
+                    if (chartRegistros) {
+                        chartRegistros.destroy();
+                    }
+                    
+                    chartRegistros = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Registros',
+                                data: valores,
+                                backgroundColor: 'rgba(102, 126, 234, 0.5)',
+                                borderColor: 'rgba(102, 126, 234, 1)',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                y: {
+                                    beginAtZero: true
+                                }
+                            }
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        async function verRegistro(idregistro) {
+            try {
+                // Mostrar modal
+                $('#modalRegistro').modal('show');
+                
+                // Mostrar loading
+                document.getElementById('modalRegistroBody').innerHTML = `
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="sr-only">Cargando...</span>
+                        </div>
+                    </div>
+                `;
+                
+                // Cargar datos del registro
+                const response = await fetch(`../api/registro/detalle/${idregistro}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    const registro = data.data;
+                    let html = '';
+                    
+                    // Mostrar información básica
+                    html += `
+                        <div class="mb-3">
+                            <strong>ID Registro:</strong> ${registro.idregistro}<br>
+                            <strong>Fecha de Registro:</strong> ${new Date(registro.fecha_registro).toLocaleString('es-ES')}
+                        </div>
+                    `;
+                    
+                    // Mostrar datos maestro
+                    if (registro.datos_maestro && registro.datos_maestro.length > 0) {
+                        html += '<h6 class="mt-4 mb-3">Datos Maestro</h6>';
+                        html += '<div class="table-responsive">';
+                        html += '<table class="table table-sm table-bordered">';
+                        html += '<thead><tr><th>Campo</th><th>Valor</th></tr></thead>';
+                        html += '<tbody>';
+                        
+                        registro.datos_maestro.forEach(dato => {
+                            let valor = dato.valor || '';
+                            // Formatear números con separador de miles
+                            if (dato.tipo_campo === 'numero' || dato.tipo_campo === 'calculado') {
+                                const num = parseFloat(valor);
+                                if (!isNaN(num)) {
+                                    valor = num.toLocaleString('es-ES', {
+                                        minimumFractionDigits: 0,
+                                        maximumFractionDigits: 2
+                                    });
+                                }
+                            }
+                            
+                            html += `<tr><td><strong>${dato.etiqueta}</strong></td><td>${valor}</td></tr>`;
+                        });
+                        
+                        html += '</tbody></table></div>';
+                    }
+                    
+                    // Mostrar registros detalle
+                    if (registro.registros_detalle && registro.registros_detalle.length > 0) {
+                        html += '<h6 class="mt-4 mb-3">Datos Detalle</h6>';
+                        
+                        // Obtener el layout del formulario
+                        const layout = formulario && formulario.layout ? formulario.layout : 'vertical';
+                        const isHorizontal = layout === 'horizontal';
+                        
+                        // Obtener todos los campos del formulario (incluyendo calculados) para crear las columnas
+                        const camposUnicos = new Map();
+                        
+                        // Primero, obtener todos los campos del formulario (incluyendo calculados)
+                        if (formulario && formulario.campos_detalle && formulario.campos_detalle.length > 0) {
+                            formulario.campos_detalle.forEach(campo => {
+                                camposUnicos.set(campo.idcampo, {
+                                    idcampo: campo.idcampo,
+                                    etiqueta: campo.etiqueta,
+                                    tipo_campo: campo.tipo_campo
+                                });
+                            });
+                        }
+                        
+                        // También agregar campos que puedan estar en los datos pero no en el formulario (por seguridad)
+                        registro.registros_detalle.forEach(detalle => {
+                            if (detalle.datos && detalle.datos.length > 0) {
+                                detalle.datos.forEach(dato => {
+                                    if (!camposUnicos.has(dato.idcampo)) {
+                                        camposUnicos.set(dato.idcampo, {
+                                            idcampo: dato.idcampo,
+                                            etiqueta: dato.etiqueta,
+                                            tipo_campo: dato.tipo_campo
+                                        });
+                                    }
+                                });
+                            }
+                        });
+                        
+                        // Ordenar campos por orden si está disponible
+                        const camposOrdenados = Array.from(camposUnicos.values()).sort((a, b) => {
+                            const campoA = formulario && formulario.campos_detalle ? 
+                                formulario.campos_detalle.find(c => c.idcampo === a.idcampo) : null;
+                            const campoB = formulario && formulario.campos_detalle ? 
+                                formulario.campos_detalle.find(c => c.idcampo === b.idcampo) : null;
+                            
+                            const ordenA = campoA && campoA.orden !== undefined ? campoA.orden : 999;
+                            const ordenB = campoB && campoB.orden !== undefined ? campoB.orden : 999;
+                            
+                            return ordenA - ordenB;
+                        });
+                        
+                        if (camposOrdenados.length > 0) {
+                            html += '<div class="table-responsive">';
+                            html += '<table class="table table-sm table-bordered">';
+                            
+                            // Crear encabezado de la tabla
+                            html += '<thead><tr>';
+                            html += '<th>#</th>'; // Columna para número de detalle
+                            camposOrdenados.forEach(campo => {
+                                html += `<th>${campo.etiqueta}</th>`;
+                            });
+                            html += '</tr></thead>';
+                            
+                            // Crear filas para cada detalle
+                            html += '<tbody>';
+                            registro.registros_detalle.forEach((detalle, index) => {
+                                html += `<tr>`;
+                                html += `<td><strong>${index + 1}</strong></td>`;
+                                
+                                // Crear un mapa de los datos de este detalle para acceso rápido
+                                const datosMap = new Map();
+                                if (detalle.datos && detalle.datos.length > 0) {
+                                    detalle.datos.forEach(dato => {
+                                        datosMap.set(dato.idcampo, dato.valor || '');
+                                    });
+                                }
+                                
+                                // Mostrar cada campo en su columna correspondiente
+                                camposOrdenados.forEach(campo => {
+                                    let valor = datosMap.get(campo.idcampo) || '';
+                                    
+                                    // Formatear números con separador de miles
+                                    if ((campo.tipo_campo === 'numero' || campo.tipo_campo === 'calculado') && valor) {
+                                        const num = parseFloat(valor);
+                                        if (!isNaN(num)) {
+                                            valor = num.toLocaleString('es-ES', {
+                                                minimumFractionDigits: 0,
+                                                maximumFractionDigits: 2
+                                            });
+                                        }
+                                    }
+                                    
+                                    html += `<td>${valor}</td>`;
+                                });
+                                
+                                html += `</tr>`;
+                            });
+                            
+                            html += '</tbody></table></div>';
+                        } else {
+                            html += '<p class="text-muted">No hay datos en los detalles</p>';
+                        }
+                    }
+                    
+                    // Si no hay datos
+                    if (!registro.datos_maestro || registro.datos_maestro.length === 0) {
+                        html += '<p class="text-muted">No hay datos en este registro</p>';
+                    }
+                    
+                    document.getElementById('modalRegistroBody').innerHTML = html;
+                } else {
+                    document.getElementById('modalRegistroBody').innerHTML = `
+                        <div class="alert alert-danger">
+                            Error al cargar los datos del registro
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('modalRegistroBody').innerHTML = `
+                    <div class="alert alert-danger">
+                        Error al cargar los datos del registro: ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        function editarRegistro(idregistro) {
+            // Redirigir a la página de edición con el ID del registro
+            window.location.href = `formularios-editar-registro.html?id=${idregistro}`;
+        }
+        
+        document.addEventListener('DOMContentLoaded', inicializarApp);
+    </script>
+</body>
+</html>
+

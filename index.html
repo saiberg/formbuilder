@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>FormBuilder - Dashboard</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+    <link rel="alternate icon" href="assets/img/favicon.ico">
+    
+    <link href="lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
+    <link href="assets/css/cassie.css" rel="stylesheet">
+    
+    <style>
+        body {
+            display: none;
+        }
+        body.content-visible {
+            display: block;
+        }
+    </style>
+    
+    <script src="assets/js/token-validation.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div>
+                <a href="index.html" class="sidebar-logo"><span>FormBuilder</span></a>
+                <small class="sidebar-logo-headline">Sistema de Formularios Dinámicos</small>
+            </div>
+        </div>
+        <div class="sidebar-body">
+            <ul class="nav nav-sidebar">
+                <li class="nav-item active"><a href="index.html" class="nav-link"><i data-feather="home"></i> Inicio</a></li>
+                <li class="nav-item"><a href="pages/formularios-crear.html" class="nav-link"><i data-feather="plus-circle"></i> Crear Formulario</a></li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="content content-page">
+        <div class="header">
+            <div class="header-right">
+                <div class="dropdown dropdown-loggeduser">
+                    <a href="" class="dropdown-link" data-toggle="dropdown">
+                        <div class="avatar avatar-sm">
+                            <span class="avatar-initial rounded-circle bg-primary nombre-usuario-initial">U</span>
+                        </div>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <div class="dropdown-menu-header">
+                            <h6 class="nombre-usuario">Usuario</h6>
+                            <span class="user-role">Usuario</span>
+                        </div>
+                        <div class="dropdown-menu-body">
+                            <a onclick="cerrarSesion()" class="dropdown-item"><i data-feather="log-out"></i> Cerrar Sesión</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-header">
+            <div>
+                <h4 class="content-title">Mis Formularios</h4>
+            </div>
+            <div>
+                <a href="pages/formularios-crear.html" class="btn btn-primary">
+                    <i data-feather="plus"></i> Crear Nuevo Formulario
+                </a>
+            </div>
+        </div>
+        
+        <div class="content-body">
+            <div id="loadingSpinner" class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="sr-only">Cargando...</span>
+                </div>
+            </div>
+            
+            <div id="formulariosList" class="row">
+                <!-- Los formularios se cargarán aquí -->
+            </div>
+            
+            <div id="emptyState" class="text-center py-5" style="display: none;">
+                <i data-feather="file-text" class="svg-64 text-muted mb-3"></i>
+                <h5>No tienes formularios creados</h5>
+                <p class="text-muted">Comienza creando tu primer formulario</p>
+                <a href="pages/formularios-crear.html" class="btn btn-primary">
+                    <i data-feather="plus"></i> Crear Formulario
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <script src="lib/jquery/jquery.min.js"></script>
+    <script src="lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="lib/feather-icons/feather.min.js"></script>
+    <script src="lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+    <script src="assets/js/cassie.js"></script>
+    
+    <script>
+        async function inicializarApp() {
+            console.log('=== INICIO INICIALIZACIÓN APP ===');
+            console.log('URL actual:', window.location.href);
+            console.log('Token en localStorage:', localStorage.getItem('token') ? 'EXISTE' : 'NO EXISTE');
+            
+            try {
+                const tokenValido = await validarToken();
+                console.log('Resultado de validarToken():', tokenValido);
+                
+                if (!tokenValido) {
+                    console.error('Token no válido, no se muestra el contenido');
+                    return;
+                }
+                
+                console.log('Token válido, mostrando contenido');
+                document.body.classList.add('content-visible');
+                actualizarInfoUsuario();
+                await cargarFormularios();
+            } catch (error) {
+                console.error('Error al inicializar:', error);
+                console.error('Stack:', error.stack);
+                window.location.href = 'pages/page-signin.html';
+            }
+        }
+        
+        function actualizarInfoUsuario() {
+            const nombre = localStorage.getItem('NombreUsuario') || localStorage.getItem('owner') || 'Usuario';
+            const inicial = nombre.charAt(0).toUpperCase();
+            
+            document.querySelectorAll('.nombre-usuario').forEach(el => el.textContent = nombre);
+            document.querySelectorAll('.nombre-usuario-initial').forEach(el => el.textContent = inicial);
+        }
+        
+        async function cargarFormularios() {
+            try {
+                const response = await fetch('api/formulario', {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                document.getElementById('loadingSpinner').style.display = 'none';
+                
+                if (data.success && data.data && data.data.length > 0) {
+                    const container = document.getElementById('formulariosList');
+                    container.innerHTML = '';
+                    
+                    data.data.forEach(formulario => {
+                        const card = document.createElement('div');
+                        card.className = 'col-md-4 mb-4';
+                        card.innerHTML = `
+                            <div class="card card-hover">
+                                <div class="card-body">
+                                    <h5 class="card-title">${formulario.nombre}</h5>
+                                    <p class="card-text text-muted">${formulario.descripcion || 'Sin descripción'}</p>
+                                    <div class="d-flex justify-content-between mt-3">
+                                        <a href="pages/formularios-llenar.html?id=${formulario.idformulario}" class="btn btn-sm btn-primary">
+                                            <i data-feather="edit"></i> Llenar
+                                        </a>
+                                        <a href="pages/formularios-dashboard.html?id=${formulario.idformulario}" class="btn btn-sm btn-info">
+                                            <i data-feather="bar-chart-2"></i> Dashboard
+                                        </a>
+                                        <a href="pages/formularios-editar.html?id=${formulario.idformulario}" class="btn btn-sm btn-secondary">
+                                            <i data-feather="settings"></i> Editar
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        container.appendChild(card);
+                    });
+                    
+                    feather.replace();
+                } else {
+                    document.getElementById('emptyState').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error al cargar formularios:', error);
+                document.getElementById('loadingSpinner').style.display = 'none';
+                document.getElementById('emptyState').style.display = 'block';
+            }
+        }
+        
+        // Log inmediato al cargar el script
+        console.log('=== SCRIPT INDEX.HTML CARGADO ===');
+        console.log('Token en localStorage al cargar:', localStorage.getItem('token') ? 'EXISTE' : 'NO EXISTE');
+        console.log('Token completo:', localStorage.getItem('token'));
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('=== DOMContentLoaded EVENT ===');
+            inicializarApp();
+        });
+    </script>
+</body>
+</html>
+

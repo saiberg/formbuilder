@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="description" content="Sistema de Formularios Dinámicos">
+    <title>FormBuilder - Login</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+    <link rel="alternate icon" href="../assets/img/favicon.ico">
+    
+    <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
+    <link href="../assets/css/cassie.css" rel="stylesheet">
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 40px;
+            max-width: 400px;
+            width: 100%;
+        }
+        .login-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .login-logo h2 {
+            color: #667eea;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-logo">
+            <h2><i class="fas fa-edit"></i> FormBuilder</h2>
+            <p class="text-muted">Sistema de Formularios Dinámicos</p>
+        </div>
+        
+        <form id="loginForm">
+            <div class="form-group">
+                <label>Usuario</label>
+                <div class="input-group">
+                    <div class="input-group-prepend">
+                        <span class="input-group-text"><i class="fas fa-user"></i></span>
+                    </div>
+                    <input type="text" id="owner" class="form-control" placeholder="Usuario" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Contraseña</label>
+                <div class="input-group">
+                    <div class="input-group-prepend">
+                        <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                    </div>
+                    <input type="password" id="clave" class="form-control" placeholder="Contraseña" required>
+                </div>
+            </div>
+            
+            <div id="errorMessage" class="alert alert-danger" style="display: none;"></div>
+            
+            <button type="submit" class="btn btn-primary btn-block">
+                <i class="fas fa-sign-in-alt"></i> Iniciar Sesión
+            </button>
+        </form>
+    </div>
+    
+    <script src="../lib/jquery/jquery.min.js"></script>
+    <script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const owner = document.getElementById('owner').value;
+            const clave = document.getElementById('clave').value;
+            const errorDiv = document.getElementById('errorMessage');
+            
+            errorDiv.style.display = 'none';
+            
+            try {
+                const response = await fetch('../api/usuario/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ owner, clave })
+                });
+                
+                const data = await response.json();
+                console.log('Respuesta del login:', data);
+                
+                if (data.success && data.token) {
+                    console.log('Login exitoso, guardando token...');
+                    console.log('Token recibido:', data.token.substring(0, 30) + '...');
+                    
+                    // Guardar todos los datos en localStorage
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('iduser', data.usuario.iduser);
+                    localStorage.setItem('owner', data.usuario.owner);
+                    localStorage.setItem('NombreUsuario', data.usuario.NombreUsuario || '');
+                    localStorage.setItem('IdRole', data.usuario.IdRole || '');
+                    localStorage.setItem('max_campos_maestro', data.usuario.max_campos_maestro || 10);
+                    localStorage.setItem('max_campos_detalle', data.usuario.max_campos_detalle || 20);
+                    
+                    // Verificar que el token se guardó correctamente
+                    const tokenGuardado = localStorage.getItem('token');
+                    console.log('Token guardado en localStorage:', tokenGuardado ? 'SÍ' : 'NO');
+                    console.log('Token guardado (primeros 30 chars):', tokenGuardado ? tokenGuardado.substring(0, 30) + '...' : 'NO HAY TOKEN');
+                    
+                    console.log('Redirigiendo a index.html...');
+                    window.location.href = '../index.html';
+                } else {
+                    errorDiv.textContent = data.error || 'Credenciales inválidas';
+                    errorDiv.style.display = 'block';
+                }
+            } catch (error) {
+                errorDiv.textContent = 'Error al conectar con el servidor';
+                errorDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
+
