@@ -7,7 +7,6 @@
     
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
-    <link rel="alternate icon" href="../assets/img/favicon.ico">
     
     <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
@@ -40,16 +39,7 @@
 </head>
 <body>
     <div class="sidebar">
-        <div class="sidebar-header">
-            <div>
-                <a href="../index.html" class="sidebar-logo"><span>FormBuilder</span></a>
-            </div>
-        </div>
-        <div class="sidebar-body">
-            <ul class="nav nav-sidebar">
-                <li class="nav-item"><a href="../index.html" class="nav-link"><i data-feather="home"></i> Inicio</a></li>
-            </ul>
-        </div>
+        <!-- El sidebar se carga dinámicamente -->
     </div>
     
     <div class="content content-page">
@@ -109,6 +99,8 @@
     <script src="../lib/jquery/jquery.min.js"></script>
     <script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="../lib/feather-icons/feather.min.js"></script>
+    <script src="../assets/js/fetch-utils.js"></script>
+    <script src="../assets/js/load-sidebar.js"></script>
     <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
     
     <script>
@@ -150,7 +142,7 @@
         
         async function cargarFormulario(idformulario) {
             try {
-                const response = await fetch(`../api/formulario/${idformulario}`, {
+                const response = await fetchWithCacheBusting(`../api/formulario/${idformulario}`, {
                     headers: getAuthHeaders()
                 });
                 
@@ -402,6 +394,13 @@
             
             // Recalcular campos calculados inicialmente
             recalcularCamposCalculados(campos, 'maestro');
+            
+            // Cargar registros para campos asociados
+            campos.forEach(campo => {
+                if (campo.tipo_campo === 'asociado') {
+                    cargarRegistrosAsociados(campo, 'maestro');
+                }
+            });
         }
         
         function cargarCamposDetalle(campos) {
@@ -503,6 +502,12 @@
                 case 'calculado':
                     // Usar type="text" para permitir separador de miles en campos calculados
                     input = `<input type="text" id="${id}" class="form-control campo-calculado" readonly>`;
+                    break;
+                case 'asociado':
+                    // Crear select para campo asociado, se llenará dinámicamente
+                    input = `<select id="${id}" class="form-control campo-asociado" ${campo.requerido ? 'required' : ''}>
+                        <option value="">Cargando registros...</option>
+                    </select>`;
                     break;
                 default:
                     input = `<input type="text" id="${id}" class="form-control" ${campo.requerido ? 'required' : ''}>`;
@@ -792,6 +797,13 @@
             // Recalcular campos calculados inicialmente usando el índice local capturado
             recalcularCamposCalculados(window.camposDetalle, 'detalle', indiceDetalle);
             
+            // Cargar registros para campos asociados en detalle
+            window.camposDetalle.forEach(campo => {
+                if (campo.tipo_campo === 'asociado') {
+                    cargarRegistrosAsociados(campo, 'detalle', indiceDetalle);
+                }
+            });
+            
             contadorDetalle++;
             feather.replace();
         }
@@ -800,6 +812,81 @@
             const elemento = document.getElementById(`detalle-${index}`);
             if (elemento) {
                 elemento.remove();
+            }
+        }
+        
+        async function cargarRegistrosAsociados(campo, tipo, indiceDetalle = null) {
+            try {
+                // Obtener el ID del formulario asociado desde validacion
+                let idFormularioAsociado = null;
+                if (campo.validacion) {
+                    try {
+                        const validacionData = JSON.parse(campo.validacion);
+                        if (validacionData.formulario_asociado) {
+                            idFormularioAsociado = validacionData.formulario_asociado;
+                        }
+                    } catch (e) {
+                        console.error('Error al parsear validacion:', e);
+                        return;
+                    }
+                }
+                
+                if (!idFormularioAsociado) {
+                    console.error('No se encontró formulario asociado para el campo:', campo);
+                    return;
+                }
+                
+                // Obtener el ID del input
+                let inputId;
+                if (tipo === 'detalle' && indiceDetalle !== null) {
+                    inputId = `${tipo}-${indiceDetalle}-${campo.idcampo}`;
+                } else {
+                    inputId = `${tipo}-${campo.idcampo}`;
+                }
+                
+                const select = document.getElementById(inputId);
+                if (!select) {
+                    console.error('No se encontró el select para el campo:', inputId);
+                    return;
+                }
+                
+                // Cargar registros del formulario asociado
+                const response = await fetchWithCacheBusting(`../api/registro/${idFormularioAsociado}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data && data.data.length > 0) {
+                    select.innerHTML = '<option value="">Seleccione un registro...</option>';
+                    data.data.forEach(registro => {
+                        // Formatear fecha
+                        const fecha = new Date(registro.fecha_registro);
+                        // Formato: DD/MM/YYYY HH:MM
+                        const dia = String(fecha.getDate()).padStart(2, '0');
+                        const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+                        const año = fecha.getFullYear();
+                        const horas = String(fecha.getHours()).padStart(2, '0');
+                        const minutos = String(fecha.getMinutes()).padStart(2, '0');
+                        const fechaFormateada = `${dia}/${mes}/${año} ${horas}:${minutos}`;
+                        
+                        const option = document.createElement('option');
+                        option.value = registro.idregistro;
+                        option.textContent = `${registro.idregistro} - ${fechaFormateada}`;
+                        select.appendChild(option);
+                    });
+                } else {
+                    select.innerHTML = '<option value="">No hay registros disponibles</option>';
+                }
+            } catch (error) {
+                console.error('Error al cargar registros asociados:', error);
+                const inputId = (tipo === 'detalle' && indiceDetalle !== null) 
+                    ? `${tipo}-${indiceDetalle}-${campo.idcampo}` 
+                    : `${tipo}-${campo.idcampo}`;
+                const select = document.getElementById(inputId);
+                if (select) {
+                    select.innerHTML = '<option value="">Error al cargar registros</option>';
+                }
             }
         }
         
@@ -990,7 +1077,7 @@
                 });
                 
                 // Enviar datos
-                const response = await fetch(`../api/registro/${formulario.idformulario}`, {
+                const response = await fetchWithCacheBusting(`../api/registro/${formulario.idformulario}`, {
                     method: 'POST',
                     headers: getAuthHeaders(),
                     body: JSON.stringify({

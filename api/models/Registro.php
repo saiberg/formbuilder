@@ -214,19 +214,71 @@ class Registro {
             $stmt->execute([$idformulario]);
             $totalRegistros = $stmt->fetch()['total'];
             
-            // Registros por mes
-            $stmt = $this->db->prepare("SELECT DATE_FORMAT(fecha_registro, '%Y-%m') as mes, COUNT(*) as cantidad 
+            // Registros hoy
+            $stmt = $this->db->prepare("SELECT COUNT(*) as total FROM registros_maestro 
+                                       WHERE idformulario = ? AND DATE(fecha_registro) = CURDATE()");
+            $stmt->execute([$idformulario]);
+            $registrosHoy = $stmt->fetch()['total'];
+            
+            // Registros esta semana
+            $stmt = $this->db->prepare("SELECT COUNT(*) as total FROM registros_maestro 
+                                       WHERE idformulario = ? AND YEARWEEK(fecha_registro, 1) = YEARWEEK(CURDATE(), 1)");
+            $stmt->execute([$idformulario]);
+            $registrosSemana = $stmt->fetch()['total'];
+            
+            // Registros este mes
+            $stmt = $this->db->prepare("SELECT COUNT(*) as total FROM registros_maestro 
+                                       WHERE idformulario = ? AND YEAR(fecha_registro) = YEAR(CURDATE()) 
+                                       AND MONTH(fecha_registro) = MONTH(CURDATE())");
+            $stmt->execute([$idformulario]);
+            $registrosMes = $stmt->fetch()['total'];
+            
+            // Promedio de registros por día (últimos 30 días)
+            $stmt = $this->db->prepare("SELECT COUNT(*) / 30.0 as promedio FROM registros_maestro 
+                                       WHERE idformulario = ? AND fecha_registro >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)");
+            $stmt->execute([$idformulario]);
+            $promedioResult = $stmt->fetch();
+            $promedioDiario = $promedioResult ? round($promedioResult['promedio'], 2) : 0;
+            
+            // Registros por mes (últimos 12 meses)
+            $stmt = $this->db->prepare("SELECT DATE_FORMAT(fecha_registro, '%Y-%m') as mes, 
+                                       DATE_FORMAT(fecha_registro, '%b %Y') as mes_nombre,
+                                       COUNT(*) as cantidad 
                                        FROM registros_maestro 
                                        WHERE idformulario = ? 
-                                       GROUP BY mes 
-                                       ORDER BY mes DESC 
-                                       LIMIT 12");
+                                       AND fecha_registro >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+                                       GROUP BY mes, mes_nombre
+                                       ORDER BY mes ASC");
             $stmt->execute([$idformulario]);
             $registrosPorMes = $stmt->fetchAll();
             
+            // Registros por día (últimos 30 días)
+            $stmt = $this->db->prepare("SELECT DATE(fecha_registro) as dia, COUNT(*) as cantidad 
+                                       FROM registros_maestro 
+                                       WHERE idformulario = ? 
+                                       AND fecha_registro >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+                                       GROUP BY dia 
+                                       ORDER BY dia ASC");
+            $stmt->execute([$idformulario]);
+            $registrosPorDia = $stmt->fetchAll();
+            
+            // Último registro
+            $stmt = $this->db->prepare("SELECT fecha_registro FROM registros_maestro 
+                                       WHERE idformulario = ? 
+                                       ORDER BY fecha_registro DESC LIMIT 1");
+            $stmt->execute([$idformulario]);
+            $ultimoRegistro = $stmt->fetch();
+            $ultimaFecha = $ultimoRegistro ? $ultimoRegistro['fecha_registro'] : null;
+            
             return [
                 'total_registros' => $totalRegistros,
-                'registros_por_mes' => $registrosPorMes
+                'registros_hoy' => $registrosHoy,
+                'registros_semana' => $registrosSemana,
+                'registros_mes' => $registrosMes,
+                'promedio_diario' => $promedioDiario,
+                'registros_por_mes' => $registrosPorMes,
+                'registros_por_dia' => $registrosPorDia,
+                'ultima_fecha' => $ultimaFecha
             ];
         } catch (PDOException $e) {
             throw new Exception("Error al obtener estadísticas: " . $e->getMessage());

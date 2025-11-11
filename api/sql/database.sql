@@ -2,9 +2,25 @@
 CREATE DATABASE IF NOT EXISTS sistema_formularios CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE sistema_formularios;
 
+-- Tabla de clientes (debe crearse antes que usuarios)
+CREATE TABLE IF NOT EXISTS clientes (
+    idcliente INT AUTO_INCREMENT PRIMARY KEY,
+    rutcliente VARCHAR(20) NOT NULL,
+    nombre VARCHAR(200) NOT NULL,
+    telefono VARCHAR(50),
+    direccion TEXT,
+    activo TINYINT(1) DEFAULT 1,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_rut (rutcliente),
+    INDEX idx_activo (activo),
+    UNIQUE KEY unique_rut (rutcliente)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Tabla de usuarios
 CREATE TABLE IF NOT EXISTS usuarios (
     iduser INT AUTO_INCREMENT PRIMARY KEY,
+    idcliente INT NOT NULL,
     owner VARCHAR(100) NOT NULL UNIQUE,
     clave VARCHAR(255) NOT NULL,
     NombreUsuario VARCHAR(200),
@@ -13,7 +29,10 @@ CREATE TABLE IF NOT EXISTS usuarios (
     max_campos_detalle INT DEFAULT 20,
     activo TINYINT(1) DEFAULT 1,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (idcliente) REFERENCES clientes(idcliente) ON DELETE CASCADE,
+    INDEX idx_cliente (idcliente),
+    INDEX idx_activo (activo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tabla de roles
@@ -129,8 +148,12 @@ INSERT INTO roles (IdRole, NombreRole, Descripcion) VALUES
 (1, 'Administrador', 'Acceso completo al sistema'),
 (2, 'Usuario', 'Usuario estándar con permisos limitados');
 
--- Insertar usuario administrador por defecto
-INSERT INTO usuarios (owner, clave, NombreUsuario, IdRole, max_campos_maestro, max_campos_detalle) VALUES
-('admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Administrador', 1, 50, 100);
+-- Insertar cliente por defecto
+INSERT INTO clientes (rutcliente, nombre, telefono, direccion) VALUES
+('00000000-0', 'Cliente Sistema', NULL, NULL);
+
+-- Insertar usuario administrador por defecto (asociado al cliente sistema)
+INSERT INTO usuarios (idcliente, owner, clave, NombreUsuario, IdRole, max_campos_maestro, max_campos_detalle) VALUES
+(1, 'admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Administrador', 1, 50, 100);
 -- Contraseña por defecto: password
 

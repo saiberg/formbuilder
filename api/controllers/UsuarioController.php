@@ -37,12 +37,35 @@ class UsuarioController extends BaseController {
         }
         
         // Endpoints estándar
+        $user = $this->getAuthenticatedUser();
+        if (!$user) {
+            $this->sendError('No autenticado', 401);
+            return;
+        }
+        
         switch ($method) {
             case 'GET':
                 if (count($pathParts) > 1 && is_numeric($pathParts[1])) {
-                    $this->getById((int)$pathParts[1]);
+                    $this->getById((int)$pathParts[1], $user);
                 } else {
-                    $this->sendError('Endpoint no válido', 404);
+                    $this->getAll($user);
+                }
+                break;
+            case 'POST':
+                $this->create($user);
+                break;
+            case 'PUT':
+                if (count($pathParts) > 1 && is_numeric($pathParts[1])) {
+                    $this->update((int)$pathParts[1], $user);
+                } else {
+                    $this->sendError('ID requerido', 400);
+                }
+                break;
+            case 'DELETE':
+                if (count($pathParts) > 1 && is_numeric($pathParts[1])) {
+                    $this->delete((int)$pathParts[1], $user);
+                } else {
+                    $this->sendError('ID requerido', 400);
                 }
                 break;
             default:
@@ -69,6 +92,7 @@ class UsuarioController extends BaseController {
                     'token' => $token,
                     'usuario' => [
                         'iduser' => $usuario['iduser'],
+                        'idcliente' => isset($usuario['idcliente']) ? $usuario['idcliente'] : null,
                         'owner' => $usuario['owner'],
                         'NombreUsuario' => $usuario['NombreUsuario'],
                         'IdRole' => $usuario['IdRole'],
@@ -121,7 +145,16 @@ class UsuarioController extends BaseController {
         }
     }
     
-    private function getById($id) {
+    private function getAll($user) {
+        try {
+            $usuarios = $this->model->getAll();
+            $this->sendResponse(['success' => true, 'data' => $usuarios]);
+        } catch (Exception $e) {
+            $this->sendError('Error: ' . $e->getMessage(), 500);
+        }
+    }
+    
+    private function getById($id, $user) {
         try {
             $usuario = $this->model->getById($id);
             if ($usuario) {
@@ -131,6 +164,47 @@ class UsuarioController extends BaseController {
             }
         } catch (Exception $e) {
             $this->sendError('Error: ' . $e->getMessage(), 500);
+        }
+    }
+    
+    private function create($user) {
+        $input = json_decode(file_get_contents('php://input'), true);
+        
+        if (!$input || !isset($input['owner']) || !isset($input['clave'])) {
+            $this->sendError('Owner y contraseña son requeridos', 400);
+            return;
+        }
+        
+        try {
+            $usuario = $this->model->create($input);
+            $this->sendResponse(['success' => true, 'data' => $usuario], 201);
+        } catch (Exception $e) {
+            $this->sendError('Error: ' . $e->getMessage(), 400);
+        }
+    }
+    
+    private function update($id, $user) {
+        $input = json_decode(file_get_contents('php://input'), true);
+        
+        if (!$input) {
+            $this->sendError('Datos inválidos', 400);
+            return;
+        }
+        
+        try {
+            $usuario = $this->model->update($id, $input);
+            $this->sendResponse(['success' => true, 'data' => $usuario]);
+        } catch (Exception $e) {
+            $this->sendError('Error: ' . $e->getMessage(), 400);
+        }
+    }
+    
+    private function delete($id, $user) {
+        try {
+            $this->model->delete($id);
+            $this->sendResponse(['success' => true, 'mensaje' => 'Usuario desactivado']);
+        } catch (Exception $e) {
+            $this->sendError('Error: ' . $e->getMessage(), 400);
         }
     }
 }

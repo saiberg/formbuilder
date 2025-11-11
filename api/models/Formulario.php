@@ -24,6 +24,40 @@ class Formulario {
     }
     
     /**
+     * Obtener todos los formularios de un cliente (a través de los usuarios del cliente)
+     */
+    public function getAllByCliente($idcliente) {
+        try {
+            $stmt = $this->db->prepare("SELECT f.* FROM formularios f 
+                                       INNER JOIN usuarios u ON f.iduser = u.iduser 
+                                       WHERE u.idcliente = ? AND f.activo = 1 
+                                       ORDER BY f.fecha_creacion DESC");
+            $stmt->execute([$idcliente]);
+            return $stmt->fetchAll();
+        } catch (PDOException $e) {
+            Logger::error('Error al obtener formularios por cliente: ' . $e->getMessage());
+            throw new Exception("Error al obtener formularios por cliente: " . $e->getMessage());
+        }
+    }
+    
+    /**
+     * Verificar que un formulario pertenece al mismo cliente que el usuario
+     */
+    public function belongsToCliente($idformulario, $idcliente) {
+        try {
+            $stmt = $this->db->prepare("SELECT COUNT(*) as total FROM formularios f 
+                                       INNER JOIN usuarios u ON f.iduser = u.iduser 
+                                       WHERE f.idformulario = ? AND u.idcliente = ?");
+            $stmt->execute([$idformulario, $idcliente]);
+            $result = $stmt->fetch();
+            return $result && $result['total'] > 0;
+        } catch (PDOException $e) {
+            Logger::error('Error al verificar pertenencia de formulario: ' . $e->getMessage());
+            return false;
+        }
+    }
+    
+    /**
      * Obtener formulario por ID
      */
     public function getById($idformulario) {

@@ -1,0 +1,129 @@
+/* Estilos para el Dashboard de Formularios */
+
+body {
+    display: none;
+}
+
+body.content-visible {
+    display: block;
+}
+
+/* Estilos mejorados para el modal */
+#modalRegistro .modal-content {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+}
+
+#modalRegistro .modal-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom: none;
+    padding: 1.5rem;
+}
+
+#modalRegistro .modal-header .modal-title {
+    font-weight: 600;
+    font-size: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+#modalRegistro .modal-header .modal-title::before {
+    content: "📋";
+    font-size: 1.5rem;
+}
+
+#modalRegistro .modal-header .close {
+    color: white;
+    opacity: 0.9;
+    text-shadow: none;
+    font-size: 1.5rem;
+    font-weight: 300;
+}
+
+#modalRegistro .modal-header .close:hover {
+    opacity: 1;
+}
+
+#modalRegistro .modal-body {
+    padding: 2rem;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+#modalRegistro .modal-body h6 {
+    color: #667eea;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e9ecef;
+}
+
+#modalRegistro .modal-body .table {
+    margin-bottom: 0;
+}
+
+#modalRegistro .modal-body .table thead th {
+    background-color: #f8f9fa;
+    color: #495057;
+    font-weight: 600;
+    border-bottom: 2px solid #dee2e6;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+}
+
+#modalRegistro .modal-body .table tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+#modalRegistro .modal-body .table tbody td {
+    vertical-align: middle;
+}
+
+#modalRegistro .modal-footer {
+    border-top: 1px solid #e9ecef;
+    padding: 1rem 1.5rem;
+    background-color: #f8f9fa;
+}
+
+#modalRegistro .modal-footer .btn {
+    border-radius: 6px;
+    padding: 0.5rem 1.5rem;
+    font-weight: 500;
+}
+
+/* Estilos para información básica */
+#modalRegistro .modal-body > div:first-child {
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+}
+
+#modalRegistro .modal-body > div:first-child strong {
+    color: #495057;
+}
+
+/* Scrollbar personalizado */
+#modalRegistro .modal-body::-webkit-scrollbar {
+    width: 8px;
+}
+
+#modalRegistro .modal-body::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+#modalRegistro .modal-body::-webkit-scrollbar-thumb {
+    background: #667eea;
+    border-radius: 10px;
+}
+
+#modalRegistro .modal-body::-webkit-scrollbar-thumb:hover {
+    background: #764ba2;
+}
+

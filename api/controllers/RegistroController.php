@@ -75,13 +75,23 @@ class RegistroController extends BaseController {
     private function getByFormulario($idformulario, $user) {
         $formulario = $this->formularioModel->getById($idformulario);
         
-        if (!$formulario || $formulario['iduser'] != $user['iduser']) {
+        if (!$formulario) {
+            $this->sendError('Formulario no encontrado', 404);
+            return;
+        }
+        
+        // Verificar que el formulario pertenece al mismo cliente
+        $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+        if ($idcliente && !$this->formularioModel->belongsToCliente($idformulario, $idcliente)) {
             $this->sendError('Formulario no encontrado', 404);
             return;
         }
         
         try {
             $registros = $this->model->getRegistrosByFormulario($idformulario);
+            
+            // Los usuarios pueden ver todos los registros de su cliente (no se filtra aquí)
+            // La restricción de edición se maneja en el frontend y en el método update()
             
             // Obtener datos de cada registro
             foreach ($registros as &$registro) {
@@ -115,12 +125,21 @@ class RegistroController extends BaseController {
                 return;
             }
             
-            // Verificar que el formulario pertenece al usuario
+            // Verificar que el formulario pertenece al mismo cliente
             $formulario = $this->formularioModel->getById($registro['idformulario']);
-            if (!$formulario || $formulario['iduser'] != $user['iduser']) {
+            if (!$formulario) {
                 $this->sendError('No autorizado', 403);
                 return;
             }
+            
+            $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+            if ($idcliente && !$this->formularioModel->belongsToCliente($registro['idformulario'], $idcliente)) {
+                $this->sendError('No autorizado', 403);
+                return;
+            }
+            
+            // Los usuarios pueden ver todos los registros de su cliente
+            // La restricción de edición se maneja en el método update()
             
             $registro['datos_maestro'] = $this->model->getDatosMaestro($idregistro);
             $registrosDetalle = $this->model->getRegistrosDetalle($idregistro);
@@ -140,7 +159,14 @@ class RegistroController extends BaseController {
     private function create($idformulario, $user) {
         $formulario = $this->formularioModel->getById($idformulario);
         
-        if (!$formulario || $formulario['iduser'] != $user['iduser']) {
+        if (!$formulario) {
+            $this->sendError('Formulario no encontrado', 404);
+            return;
+        }
+        
+        // Verificar que el formulario pertenece al mismo cliente
+        $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+        if ($idcliente && !$this->formularioModel->belongsToCliente($idformulario, $idcliente)) {
             $this->sendError('Formulario no encontrado', 404);
             return;
         }
@@ -192,7 +218,7 @@ class RegistroController extends BaseController {
     }
     
     private function update($idregistro, $user) {
-        // Verificar que el registro existe y pertenece al usuario
+        // Verificar que el registro existe
         require_once __DIR__ . '/../config/database.php';
         $db = Database::getInstance();
         $stmt = $db->prepare("SELECT * FROM registros_maestro WHERE idregistro = ?");
@@ -204,10 +230,23 @@ class RegistroController extends BaseController {
             return;
         }
         
-        // Verificar que el formulario pertenece al usuario
+        // Verificar que el formulario pertenece al mismo cliente
         $formulario = $this->formularioModel->getById($registro['idformulario']);
-        if (!$formulario || $formulario['iduser'] != $user['iduser']) {
+        if (!$formulario) {
             $this->sendError('No autorizado', 403);
+            return;
+        }
+        
+        $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+        if ($idcliente && !$this->formularioModel->belongsToCliente($registro['idformulario'], $idcliente)) {
+            $this->sendError('No autorizado', 403);
+            return;
+        }
+        
+        // Si es usuario (no admin), verificar que el registro le pertenece
+        $idRole = isset($user['IdRole']) ? $user['IdRole'] : 2;
+        if ($idRole != 1 && $registro['iduser'] != $user['iduser']) {
+            $this->sendError('Solo puede editar sus propios registros', 403);
             return;
         }
         
@@ -260,7 +299,14 @@ class RegistroController extends BaseController {
     private function getEstadisticas($idformulario, $user) {
         $formulario = $this->formularioModel->getById($idformulario);
         
-        if (!$formulario || $formulario['iduser'] != $user['iduser']) {
+        if (!$formulario) {
+            $this->sendError('Formulario no encontrado', 404);
+            return;
+        }
+        
+        // Verificar que el formulario pertenece al mismo cliente
+        $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+        if ($idcliente && !$this->formularioModel->belongsToCliente($idformulario, $idcliente)) {
             $this->sendError('Formulario no encontrado', 404);
             return;
         }

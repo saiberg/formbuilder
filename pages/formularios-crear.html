@@ -7,7 +7,6 @@
     
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
-    <link rel="alternate icon" href="../assets/img/favicon.ico">
     
     <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
@@ -36,17 +35,7 @@
 </head>
 <body>
     <div class="sidebar">
-        <div class="sidebar-header">
-            <div>
-                <a href="../index.html" class="sidebar-logo"><span>FormBuilder</span></a>
-            </div>
-        </div>
-        <div class="sidebar-body">
-            <ul class="nav nav-sidebar">
-                <li class="nav-item"><a href="../index.html" class="nav-link"><i data-feather="home"></i> Inicio</a></li>
-                <li class="nav-item active"><a href="formularios-crear.html" class="nav-link"><i data-feather="plus-circle"></i> Crear Formulario</a></li>
-            </ul>
-        </div>
+        <!-- El sidebar se carga dinámicamente -->
     </div>
     
     <div class="content content-page">
@@ -94,7 +83,7 @@
                             <label>Layout de Campos *</label>
                             <select id="layout" class="form-control" required>
                                 <option value="vertical">Vertical (uno debajo del otro)</option>
-                                <option value="horizontal">Horizontal (uno al lado del otro)</option>
+                                <option value="horizontal" selected>Horizontal (uno al lado del otro)</option>
                             </select>
                             <small class="form-text text-muted">Define cómo se mostrarán los campos al llenar el formulario</small>
                         </div>
@@ -132,6 +121,8 @@
     <script src="../lib/jquery/jquery.min.js"></script>
     <script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="../lib/feather-icons/feather.min.js"></script>
+    <script src="../assets/js/fetch-utils.js"></script>
+    <script src="../assets/js/load-sidebar.js"></script>
     <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
     
     <script>
@@ -144,6 +135,14 @@
             try {
                 const tokenValido = await validarToken();
                 if (!tokenValido) {
+                    return;
+                }
+                
+                // Verificar que es administrador
+                const idRole = parseInt(localStorage.getItem('IdRole') || '2');
+                if (idRole !== 1) {
+                    alert('No tiene permisos para crear formularios');
+                    window.location.href = '../index.html';
                     return;
                 }
                 
@@ -198,6 +197,7 @@
                             <option value="select">Select</option>
                             <option value="textarea">Textarea</option>
                             <option value="calculado">Calculado</option>
+                            <option value="asociado">Asociado</option>
                         </select>
                     </div>
                     <div class="col-md-1">
@@ -233,24 +233,42 @@
                         </small>
                     </div>
                 </div>
+                <div class="row mt-2 campo-asociado-container" style="display: none;">
+                    <div class="col-md-12">
+                        <label>Formulario Asociado *</label>
+                        <select class="form-control campo-formulario-asociado">
+                            <option value="">Cargando formularios...</option>
+                        </select>
+                        <small class="form-text text-muted">Selecciona el formulario con el que se asociará este campo</small>
+                    </div>
+                </div>
             `;
             
             document.getElementById('camposMaestroList').appendChild(div);
             
-            // Agregar listener para mostrar/ocultar opciones y fórmula cuando cambia el tipo
+            // Agregar listener para mostrar/ocultar opciones, fórmula y asociado cuando cambia el tipo
             const tipoSelect = div.querySelector('.campo-tipo');
             const opcionesContainer = div.querySelector('.campo-opciones-container');
             const formulaContainer = div.querySelector('.campo-formula-container');
-            tipoSelect.addEventListener('change', function() {
+            const asociadoContainer = div.querySelector('.campo-asociado-container');
+            tipoSelect.addEventListener('change', async function() {
                 if (this.value === 'select') {
                     opcionesContainer.style.display = 'block';
                     formulaContainer.style.display = 'none';
+                    asociadoContainer.style.display = 'none';
                 } else if (this.value === 'calculado') {
                     opcionesContainer.style.display = 'none';
                     formulaContainer.style.display = 'block';
+                    asociadoContainer.style.display = 'none';
+                } else if (this.value === 'asociado') {
+                    opcionesContainer.style.display = 'none';
+                    formulaContainer.style.display = 'none';
+                    asociadoContainer.style.display = 'block';
+                    await cargarFormulariosAsociados(div);
                 } else {
                     opcionesContainer.style.display = 'none';
                     formulaContainer.style.display = 'none';
+                    asociadoContainer.style.display = 'none';
                 }
             });
             
@@ -288,6 +306,7 @@
                             <option value="select">Select</option>
                             <option value="textarea">Textarea</option>
                             <option value="calculado">Calculado</option>
+                            <option value="asociado">Asociado</option>
                         </select>
                     </div>
                     <div class="col-md-1">
@@ -323,24 +342,42 @@
                         </small>
                     </div>
                 </div>
+                <div class="row mt-2 campo-asociado-container" style="display: none;">
+                    <div class="col-md-12">
+                        <label>Formulario Asociado *</label>
+                        <select class="form-control campo-formulario-asociado">
+                            <option value="">Cargando formularios...</option>
+                        </select>
+                        <small class="form-text text-muted">Selecciona el formulario con el que se asociará este campo</small>
+                    </div>
+                </div>
             `;
             
             document.getElementById('camposDetalleList').appendChild(div);
             
-            // Agregar listener para mostrar/ocultar opciones y fórmula cuando cambia el tipo
+            // Agregar listener para mostrar/ocultar opciones, fórmula y asociado cuando cambia el tipo
             const tipoSelect = div.querySelector('.campo-tipo');
             const opcionesContainer = div.querySelector('.campo-opciones-container');
             const formulaContainer = div.querySelector('.campo-formula-container');
-            tipoSelect.addEventListener('change', function() {
+            const asociadoContainer = div.querySelector('.campo-asociado-container');
+            tipoSelect.addEventListener('change', async function() {
                 if (this.value === 'select') {
                     opcionesContainer.style.display = 'block';
                     formulaContainer.style.display = 'none';
+                    asociadoContainer.style.display = 'none';
                 } else if (this.value === 'calculado') {
                     opcionesContainer.style.display = 'none';
                     formulaContainer.style.display = 'block';
+                    asociadoContainer.style.display = 'none';
+                } else if (this.value === 'asociado') {
+                    opcionesContainer.style.display = 'none';
+                    formulaContainer.style.display = 'none';
+                    asociadoContainer.style.display = 'block';
+                    await cargarFormulariosAsociados(div);
                 } else {
                     opcionesContainer.style.display = 'none';
                     formulaContainer.style.display = 'none';
+                    asociadoContainer.style.display = 'none';
                 }
             });
             
@@ -360,6 +397,34 @@
             }
         }
         
+        async function cargarFormulariosAsociados(campoDiv) {
+            const select = campoDiv.querySelector('.campo-formulario-asociado');
+            if (!select) return;
+            
+            try {
+                const response = await fetchWithCacheBusting('../api/formulario', {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data && data.data.length > 0) {
+                    select.innerHTML = '<option value="">Seleccione un formulario...</option>';
+                    data.data.forEach(formulario => {
+                        const option = document.createElement('option');
+                        option.value = formulario.idformulario;
+                        option.textContent = formulario.nombre;
+                        select.appendChild(option);
+                    });
+                } else {
+                    select.innerHTML = '<option value="">No hay formularios disponibles</option>';
+                }
+            } catch (error) {
+                console.error('Error al cargar formularios:', error);
+                select.innerHTML = '<option value="">Error al cargar formularios</option>';
+            }
+        }
+        
         document.getElementById('formularioForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             
@@ -371,11 +436,39 @@
                 return;
             }
             
+            // Validar campos antes de crear el formulario
+            const camposMaestro = document.querySelectorAll('#camposMaestroList .campo-item');
+            const camposDetalle = document.querySelectorAll('#camposDetalleList .campo-item');
+            
+            // Validar campos maestro
+            for (const campo of camposMaestro) {
+                const tipo = campo.querySelector('.campo-tipo').value;
+                if (tipo === 'asociado') {
+                    const formularioAsociado = campo.querySelector('.campo-formulario-asociado').value;
+                    if (!formularioAsociado) {
+                        alert('Debe seleccionar un formulario asociado para el campo tipo "Asociado"');
+                        return;
+                    }
+                }
+            }
+            
+            // Validar campos detalle
+            for (const campo of camposDetalle) {
+                const tipo = campo.querySelector('.campo-tipo').value;
+                if (tipo === 'asociado') {
+                    const formularioAsociado = campo.querySelector('.campo-formulario-asociado').value;
+                    if (!formularioAsociado) {
+                        alert('Debe seleccionar un formulario asociado para el campo tipo "Asociado"');
+                        return;
+                    }
+                }
+            }
+            
             try {
                 const layout = document.getElementById('layout').value;
                 
                 // Crear formulario
-                const response = await fetch('../api/formulario', {
+                const response = await fetchWithCacheBusting('../api/formulario', {
                     method: 'POST',
                     headers: getAuthHeaders(),
                     body: JSON.stringify({
@@ -427,6 +520,18 @@
                             }
                         }
                         
+                        // Obtener formulario asociado si es tipo asociado
+                        if (tipo === 'asociado') {
+                            const formularioAsociadoSelect = campo.querySelector('.campo-formulario-asociado');
+                            if (formularioAsociadoSelect) {
+                                const idFormularioAsociado = formularioAsociadoSelect.value;
+                                if (idFormularioAsociado) {
+                                    // Guardar el ID del formulario asociado en validacion como JSON
+                                    validacion = JSON.stringify({ formulario_asociado: parseInt(idFormularioAsociado) });
+                                }
+                            }
+                        }
+                        
                         if (nombreCampo && etiqueta && tipo) {
                             const campoData = {
                                 nombre_campo: nombreCampo,
@@ -444,7 +549,7 @@
                                 campoData.validacion = validacion;
                             }
                             
-                            await fetch(`../api/formulario/${idformulario}/campos-maestro`, {
+                            await fetchWithCacheBusting(`../api/formulario/${idformulario}/campos-maestro`, {
                                 method: 'POST',
                                 headers: getAuthHeaders(),
                                 body: JSON.stringify(campoData)
@@ -489,6 +594,18 @@
                             }
                         }
                         
+                        // Obtener formulario asociado si es tipo asociado
+                        if (tipo === 'asociado') {
+                            const formularioAsociadoSelect = campo.querySelector('.campo-formulario-asociado');
+                            if (formularioAsociadoSelect) {
+                                const idFormularioAsociado = formularioAsociadoSelect.value;
+                                if (idFormularioAsociado) {
+                                    // Guardar el ID del formulario asociado en validacion como JSON
+                                    validacion = JSON.stringify({ formulario_asociado: parseInt(idFormularioAsociado) });
+                                }
+                            }
+                        }
+                        
                         if (nombreCampo && etiqueta && tipo) {
                             const campoData = {
                                 nombre_campo: nombreCampo,
@@ -506,7 +623,7 @@
                                 campoData.validacion = validacion;
                             }
                             
-                            await fetch(`../api/formulario/${idformulario}/campos-detalle`, {
+                            await fetchWithCacheBusting(`../api/formulario/${idformulario}/campos-detalle`, {
                                 method: 'POST',
                                 headers: getAuthHeaders(),
                                 body: JSON.stringify(campoData)

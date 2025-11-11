@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>FormBuilder - Gestión de Clientes</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+    
+    <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
+    <link href="../assets/css/cassie.css" rel="stylesheet">
+    
+    <style>
+        body {
+            display: none;
+        }
+        body.content-visible {
+            display: block;
+        }
+    </style>
+    
+    <script src="../assets/js/token-validation.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <!-- El sidebar se carga dinámicamente -->
+    </div>
+    
+    <div class="content content-page">
+        <div class="header">
+            <div class="header-right">
+                <div class="dropdown dropdown-loggeduser">
+                    <a href="" class="dropdown-link" data-toggle="dropdown">
+                        <div class="avatar avatar-sm">
+                            <span class="avatar-initial rounded-circle bg-primary nombre-usuario-initial">U</span>
+                        </div>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <div class="dropdown-menu-header">
+                            <h6 class="nombre-usuario">Usuario</h6>
+                        </div>
+                        <div class="dropdown-menu-body">
+                            <a onclick="cerrarSesion()" class="dropdown-item"><i data-feather="log-out"></i> Cerrar Sesión</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-header">
+            <div>
+                <h4 class="content-title" id="pageTitle">Crear Nuevo Cliente</h4>
+            </div>
+        </div>
+        
+        <div class="content-body">
+            <div class="card">
+                <div class="card-body">
+                    <form id="clienteForm">
+                        <div class="form-group">
+                            <label>RUT Cliente *</label>
+                            <input type="text" id="rutcliente" class="form-control" required>
+                            <small class="form-text text-muted">RUT del cliente (formato: 12345678-9)</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Nombre *</label>
+                            <input type="text" id="nombre" class="form-control" required>
+                            <small class="form-text text-muted">Nombre completo del cliente</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Teléfono</label>
+                            <input type="text" id="telefono" class="form-control">
+                            <small class="form-text text-muted">Número de teléfono de contacto</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Dirección</label>
+                            <textarea id="direccion" class="form-control" rows="3"></textarea>
+                            <small class="form-text text-muted">Dirección del cliente</small>
+                        </div>
+                        
+                        <hr>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i data-feather="save"></i> Guardar Cliente
+                        </button>
+                        <a href="clientes-listar.html" class="btn btn-secondary">Cancelar</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../lib/jquery/jquery.min.js"></script>
+    <script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="../lib/feather-icons/feather.min.js"></script>
+    <script src="../assets/js/fetch-utils.js"></script>
+    <script src="../assets/js/load-sidebar.js"></script>
+    <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+    
+    <script>
+        let esEdicion = false;
+        let idCliente = null;
+        
+        async function inicializarApp() {
+            try {
+                const tokenValido = await validarToken();
+                if (!tokenValido) {
+                    return;
+                }
+                
+                document.body.classList.add('content-visible');
+                actualizarInfoUsuario();
+                
+                const urlParams = new URLSearchParams(window.location.search);
+                idCliente = urlParams.get('id');
+                
+                if (idCliente) {
+                    esEdicion = true;
+                    document.getElementById('pageTitle').textContent = 'Editar Cliente';
+                    await cargarCliente(idCliente);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                window.location.href = 'page-signin.html';
+            }
+        }
+        
+        function actualizarInfoUsuario() {
+            const nombre = localStorage.getItem('NombreUsuario') || localStorage.getItem('owner') || 'Usuario';
+            const inicial = nombre.charAt(0).toUpperCase();
+            document.querySelectorAll('.nombre-usuario').forEach(el => el.textContent = nombre);
+            document.querySelectorAll('.nombre-usuario-initial').forEach(el => el.textContent = inicial);
+        }
+        
+        async function cargarCliente(idcliente) {
+            try {
+                const response = await fetchWithCacheBusting(`../api/cliente/${idcliente}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    const cliente = data.data;
+                    document.getElementById('rutcliente').value = cliente.rutcliente || '';
+                    document.getElementById('nombre').value = cliente.nombre || '';
+                    document.getElementById('telefono').value = cliente.telefono || '';
+                    document.getElementById('direccion').value = cliente.direccion || '';
+                } else {
+                    alert('Error al cargar el cliente');
+                    window.location.href = 'clientes-listar.html';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al cargar el cliente');
+                window.location.href = 'clientes-listar.html';
+            }
+        }
+        
+        document.getElementById('clienteForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const rutcliente = document.getElementById('rutcliente').value.trim();
+            const nombre = document.getElementById('nombre').value.trim();
+            const telefono = document.getElementById('telefono').value.trim();
+            const direccion = document.getElementById('direccion').value.trim();
+            
+            if (!rutcliente || !nombre) {
+                alert('RUT y nombre son requeridos');
+                return;
+            }
+            
+            try {
+                const url = esEdicion ? `../api/cliente/${idCliente}` : '../api/cliente';
+                const method = esEdicion ? 'PUT' : 'POST';
+                
+                const response = await fetchWithCacheBusting(url, {
+                    method: method,
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({
+                        rutcliente: rutcliente,
+                        nombre: nombre,
+                        telefono: telefono || null,
+                        direccion: direccion || null
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const mensaje = esEdicion ? 'Cliente actualizado exitosamente' : 'Cliente creado exitosamente';
+                    alert(mensaje);
+                    window.location.href = 'clientes-listar.html';
+                } else {
+                    alert('Error: ' + (data.error || 'Error desconocido'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al guardar el cliente');
+            }
+        });
+        
+        document.addEventListener('DOMContentLoaded', inicializarApp);
+    </script>
+</body>
+</html>
+

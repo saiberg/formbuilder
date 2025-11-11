@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>FormBuilder - Gestión de Usuarios</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+    
+    <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
+    <link href="../assets/css/cassie.css" rel="stylesheet">
+    
+    <style>
+        body {
+            display: none;
+        }
+        body.content-visible {
+            display: block;
+        }
+    </style>
+    
+    <script src="../assets/js/token-validation.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <!-- El sidebar se carga dinámicamente -->
+    </div>
+    
+    <div class="content content-page">
+        <div class="header">
+            <div class="header-right">
+                <div class="dropdown dropdown-loggeduser">
+                    <a href="" class="dropdown-link" data-toggle="dropdown">
+                        <div class="avatar avatar-sm">
+                            <span class="avatar-initial rounded-circle bg-primary nombre-usuario-initial">U</span>
+                        </div>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <div class="dropdown-menu-header">
+                            <h6 class="nombre-usuario">Usuario</h6>
+                        </div>
+                        <div class="dropdown-menu-body">
+                            <a onclick="cerrarSesion()" class="dropdown-item"><i data-feather="log-out"></i> Cerrar Sesión</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-header">
+            <div>
+                <h4 class="content-title">Gestión de Usuarios</h4>
+            </div>
+            <div>
+                <a href="usuarios-crear.html" class="btn btn-primary">
+                    <i data-feather="plus"></i> Crear Nuevo Usuario
+                </a>
+            </div>
+        </div>
+        
+        <div class="content-body">
+            <div class="card">
+                <div class="card-body">
+                    <div id="loadingSpinner" class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="sr-only">Cargando...</span>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive" id="usuariosTableContainer" style="display: none;">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Usuario</th>
+                                    <th>Nombre</th>
+                                    <th>Cliente</th>
+                                    <th>Rol</th>
+                                    <th>Límite Maestro</th>
+                                    <th>Límite Detalle</th>
+                                    <th>Estado</th>
+                                    <th>Fecha Creación</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usuariosTableBody">
+                                <!-- Los usuarios se cargarán aquí -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div id="emptyState" class="text-center py-5" style="display: none;">
+                        <i data-feather="users" class="svg-64 text-muted mb-3"></i>
+                        <h5>No hay usuarios</h5>
+                        <p class="text-muted">Comienza creando el primer usuario</p>
+                        <a href="usuarios-crear.html" class="btn btn-primary">
+                            <i data-feather="plus"></i> Crear Usuario
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../lib/jquery/jquery.min.js"></script>
+    <script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="../lib/feather-icons/feather.min.js"></script>
+    <script src="../assets/js/fetch-utils.js"></script>
+    <script src="../assets/js/load-sidebar.js"></script>
+    <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+    
+    <script>
+        async function inicializarApp() {
+            try {
+                const tokenValido = await validarToken();
+                if (!tokenValido) {
+                    return;
+                }
+                
+                document.body.classList.add('content-visible');
+                actualizarInfoUsuario();
+                await cargarUsuarios();
+            } catch (error) {
+                console.error('Error:', error);
+                window.location.href = 'page-signin.html';
+            }
+        }
+        
+        function actualizarInfoUsuario() {
+            const nombre = localStorage.getItem('NombreUsuario') || localStorage.getItem('owner') || 'Usuario';
+            const inicial = nombre.charAt(0).toUpperCase();
+            document.querySelectorAll('.nombre-usuario').forEach(el => el.textContent = nombre);
+            document.querySelectorAll('.nombre-usuario-initial').forEach(el => el.textContent = inicial);
+        }
+        
+        let clientesMap = {};
+        
+        async function cargarClientes() {
+            try {
+                const response = await fetchWithCacheBusting('../api/cliente', {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    clientesMap = {};
+                    data.data.forEach(cliente => {
+                        clientesMap[cliente.idcliente] = cliente.nombre;
+                    });
+                }
+            } catch (error) {
+                console.error('Error al cargar clientes:', error);
+            }
+        }
+        
+        async function cargarUsuarios() {
+            try {
+                await cargarClientes();
+                
+                const response = await fetchWithCacheBusting('../api/usuario', {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                document.getElementById('loadingSpinner').style.display = 'none';
+                
+                if (data.success && data.data && data.data.length > 0) {
+                    document.getElementById('usuariosTableContainer').style.display = 'block';
+                    const tbody = document.getElementById('usuariosTableBody');
+                    tbody.innerHTML = '';
+                    
+                    data.data.forEach(usuario => {
+                        const tr = document.createElement('tr');
+                        const rolNombre = usuario.IdRole == 1 ? 'Administrador' : 'Usuario';
+                        const estadoBadge = usuario.activo == 1 
+                            ? '<span class="badge badge-success">Activo</span>' 
+                            : '<span class="badge badge-secondary">Inactivo</span>';
+                        const clienteNombre = clientesMap[usuario.idcliente] || 'N/A';
+                        
+                        const fecha = new Date(usuario.fecha_creacion);
+                        const fechaFormateada = fecha.toLocaleDateString('es-ES', {
+                            year: 'numeric',
+                            month: '2-digit',
+                            day: '2-digit'
+                        });
+                        
+                        tr.innerHTML = `
+                            <td>${usuario.iduser}</td>
+                            <td>${usuario.owner}</td>
+                            <td>${usuario.NombreUsuario || '-'}</td>
+                            <td>${clienteNombre}</td>
+                            <td>${rolNombre}</td>
+                            <td>${usuario.max_campos_maestro}</td>
+                            <td>${usuario.max_campos_detalle}</td>
+                            <td>${estadoBadge}</td>
+                            <td>${fechaFormateada}</td>
+                            <td>
+                                <a href="usuarios-editar.html?id=${usuario.iduser}" class="btn btn-sm btn-primary">
+                                    <i data-feather="edit-2"></i> Editar
+                                </a>
+                                ${usuario.activo == 1 ? `
+                                    <button onclick="desactivarUsuario(${usuario.iduser}, '${usuario.owner}')" class="btn btn-sm btn-danger">
+                                        <i data-feather="trash-2"></i> Desactivar
+                                    </button>
+                                ` : `
+                                    <button onclick="activarUsuario(${usuario.iduser}, '${usuario.owner}')" class="btn btn-sm btn-success">
+                                        <i data-feather="check"></i> Activar
+                                    </button>
+                                `}
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                    
+                    feather.replace();
+                } else {
+                    document.getElementById('emptyState').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al cargar los usuarios');
+            }
+        }
+        
+        async function desactivarUsuario(id, owner) {
+            if (!confirm(`¿Estás seguro de que deseas desactivar al usuario "${owner}"?`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetchWithCacheBusting(`../api/usuario/${id}`, {
+                    method: 'DELETE',
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Usuario desactivado exitosamente');
+                    await cargarUsuarios();
+                } else {
+                    alert('Error: ' + (data.error || 'Error desconocido'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al desactivar el usuario');
+            }
+        }
+        
+        async function activarUsuario(id, owner) {
+            try {
+                const response = await fetchWithCacheBusting(`../api/usuario/${id}`, {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ activo: 1 })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Usuario activado exitosamente');
+                    await cargarUsuarios();
+                } else {
+                    alert('Error: ' + (data.error || 'Error desconocido'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al activar el usuario');
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', inicializarApp);
+    </script>
+</body>
+</html>
+

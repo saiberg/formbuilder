@@ -7,7 +7,7 @@
                 "request": "launch",
                 "port": 9000,
                 "pathMappings": {
-                    "C:\\xampp\\htdocs\\sistema-formularios": "${workspaceFolder}"
+                    "C:\\xampp\\htdocs\\formbuilder": "${workspaceFolder}"
                 },
                 "ignore": [
                     "**/vendor/**/*.php"
@@ -21,7 +21,7 @@
                 "stopOnEntry": false,
                 "serverReadyAction": {
                     "pattern": ".*",
-                    "uriFormat": "http://localhost/sistema-formularios/%s",
+                    "uriFormat": "http://localhost/formbuilder/%s",
                     "action": "openExternally"
                 }
             }

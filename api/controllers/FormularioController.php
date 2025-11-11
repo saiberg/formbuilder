@@ -81,7 +81,14 @@ class FormularioController extends BaseController {
     
     private function getAll($user) {
         try {
-            $formularios = $this->model->getAllByUser($user['iduser']);
+            // Filtrar formularios por cliente (tanto admin como usuario ven solo formularios de su cliente)
+            $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+            if ($idcliente) {
+                $formularios = $this->model->getAllByCliente($idcliente);
+            } else {
+                // Fallback: si no hay idcliente, usar el método anterior
+                $formularios = $this->model->getAllByUser($user['iduser']);
+            }
             $this->sendResponse(['success' => true, 'data' => $formularios]);
         } catch (Exception $e) {
             $this->sendError('Error: ' . $e->getMessage(), 500);
@@ -92,7 +99,14 @@ class FormularioController extends BaseController {
         try {
             $formulario = $this->model->getById($idformulario);
             
-            if (!$formulario || $formulario['iduser'] != $user['iduser']) {
+            if (!$formulario) {
+                $this->sendError('Formulario no encontrado', 404);
+                return;
+            }
+            
+            // Verificar que el formulario pertenece al mismo cliente
+            $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+            if ($idcliente && !$this->model->belongsToCliente($idformulario, $idcliente)) {
                 $this->sendError('Formulario no encontrado', 404);
                 return;
             }
@@ -111,6 +125,13 @@ class FormularioController extends BaseController {
     }
     
     private function create($user) {
+        // Solo administradores pueden crear formularios
+        $idRole = isset($user['IdRole']) ? $user['IdRole'] : 2;
+        if ($idRole != 1) {
+            $this->sendError('No tiene permisos para crear formularios', 403);
+            return;
+        }
+        
         $input = json_decode(file_get_contents('php://input'), true);
         
         if (!$input || !isset($input['nombre'])) {
@@ -129,9 +150,23 @@ class FormularioController extends BaseController {
     }
     
     private function update($idformulario, $user) {
+        // Solo administradores pueden editar formularios
+        $idRole = isset($user['IdRole']) ? $user['IdRole'] : 2;
+        if ($idRole != 1) {
+            $this->sendError('No tiene permisos para editar formularios', 403);
+            return;
+        }
+        
         $formulario = $this->model->getById($idformulario);
         
-        if (!$formulario || $formulario['iduser'] != $user['iduser']) {
+        if (!$formulario) {
+            $this->sendError('Formulario no encontrado', 404);
+            return;
+        }
+        
+        // Verificar que el formulario pertenece al mismo cliente
+        $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+        if ($idcliente && !$this->model->belongsToCliente($idformulario, $idcliente)) {
             $this->sendError('Formulario no encontrado', 404);
             return;
         }
@@ -153,9 +188,23 @@ class FormularioController extends BaseController {
     }
     
     private function delete($idformulario, $user) {
+        // Solo administradores pueden eliminar formularios
+        $idRole = isset($user['IdRole']) ? $user['IdRole'] : 2;
+        if ($idRole != 1) {
+            $this->sendError('No tiene permisos para eliminar formularios', 403);
+            return;
+        }
+        
         $formulario = $this->model->getById($idformulario);
         
-        if (!$formulario || $formulario['iduser'] != $user['iduser']) {
+        if (!$formulario) {
+            $this->sendError('Formulario no encontrado', 404);
+            return;
+        }
+        
+        // Verificar que el formulario pertenece al mismo cliente
+        $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+        if ($idcliente && !$this->model->belongsToCliente($idformulario, $idcliente)) {
             $this->sendError('Formulario no encontrado', 404);
             return;
         }
@@ -169,9 +218,23 @@ class FormularioController extends BaseController {
     }
     
     private function handleCamposMaestro($idformulario, $method, $user) {
+        // Solo administradores pueden gestionar campos
+        $idRole = isset($user['IdRole']) ? $user['IdRole'] : 2;
+        if ($idRole != 1) {
+            $this->sendError('No tiene permisos para gestionar campos', 403);
+            return;
+        }
+        
         $formulario = $this->model->getById($idformulario);
         
-        if (!$formulario || $formulario['iduser'] != $user['iduser']) {
+        if (!$formulario) {
+            $this->sendError('Formulario no encontrado', 404);
+            return;
+        }
+        
+        // Verificar que el formulario pertenece al mismo cliente
+        $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+        if ($idcliente && !$this->model->belongsToCliente($idformulario, $idcliente)) {
             $this->sendError('Formulario no encontrado', 404);
             return;
         }
@@ -212,9 +275,23 @@ class FormularioController extends BaseController {
     }
     
     private function handleCamposDetalle($idformulario, $method, $user) {
+        // Solo administradores pueden gestionar campos
+        $idRole = isset($user['IdRole']) ? $user['IdRole'] : 2;
+        if ($idRole != 1) {
+            $this->sendError('No tiene permisos para gestionar campos', 403);
+            return;
+        }
+        
         $formulario = $this->model->getById($idformulario);
         
-        if (!$formulario || $formulario['iduser'] != $user['iduser']) {
+        if (!$formulario) {
+            $this->sendError('Formulario no encontrado', 404);
+            return;
+        }
+        
+        // Verificar que el formulario pertenece al mismo cliente
+        $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+        if ($idcliente && !$this->model->belongsToCliente($idformulario, $idcliente)) {
             $this->sendError('Formulario no encontrado', 404);
             return;
         }

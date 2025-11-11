@@ -3,6 +3,31 @@
  * API REST - Sistema de Formularios Dinámicos
  */
 
+// Iniciar output buffering para capturar cualquier salida no deseada
+ob_start();
+
+// Configurar manejo de errores ANTES de cualquier otra cosa
+error_reporting(E_ALL);
+ini_set('display_errors', 0);
+ini_set('log_errors', 1);
+
+// Establecer Content-Type desde el inicio
+header('Content-Type: application/json; charset=utf-8');
+
+// Función para manejar errores fatales
+register_shutdown_function(function() {
+    $error = error_get_last();
+    if ($error !== NULL && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR])) {
+        http_response_code(500);
+        header('Content-Type: application/json');
+        echo json_encode([
+            'success' => false,
+            'error' => 'Error interno del servidor'
+        ], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+});
+
 require_once __DIR__ . '/config/app.php';
 require_once __DIR__ . '/config/cors.php';
 require_once __DIR__ . '/config/logger.php';
@@ -46,10 +71,23 @@ try {
         $controller->handleRequest();
     } else {
         http_response_code(500);
-        echo json_encode(['error' => 'Método handleRequest no encontrado']);
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'error' => 'Método handleRequest no encontrado']);
     }
 } catch (Exception $e) {
     Logger::error('Error en API: ' . $e->getMessage());
     http_response_code(500);
-    echo json_encode(['error' => 'Error interno del servidor']);
+    header('Content-Type: application/json');
+    echo json_encode([
+        'success' => false,
+        'error' => 'Error interno del servidor'
+    ], JSON_UNESCAPED_UNICODE);
+} catch (Error $e) {
+    Logger::error('Error fatal en API: ' . $e->getMessage());
+    http_response_code(500);
+    header('Content-Type: application/json');
+    echo json_encode([
+        'success' => false,
+        'error' => 'Error interno del servidor'
+    ], JSON_UNESCAPED_UNICODE);
 }

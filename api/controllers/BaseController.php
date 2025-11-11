@@ -6,13 +6,23 @@ class BaseController {
     protected $startTime;
     
     protected function sendResponse($data, $statusCode = 200) {
+        // Limpiar cualquier output buffer previo
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
         http_response_code($statusCode);
+        header('Content-Type: application/json; charset=utf-8');
         echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         exit();
     }
     
     protected function sendError($message, $statusCode = 400) {
+        // Limpiar cualquier output buffer previo
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
         http_response_code($statusCode);
+        header('Content-Type: application/json; charset=utf-8');
         echo json_encode([
             'success' => false,
             'error' => $message
@@ -27,6 +37,7 @@ class BaseController {
         $header = json_encode(['typ' => 'JWT', 'alg' => 'HS256']);
         $payload = json_encode([
             'iduser' => $usuario['iduser'],
+            'idcliente' => isset($usuario['idcliente']) ? $usuario['idcliente'] : null,
             'owner' => $usuario['owner'],
             'NombreUsuario' => isset($usuario['NombreUsuario']) ? $usuario['NombreUsuario'] : null,
             'IdRole' => isset($usuario['IdRole']) ? $usuario['IdRole'] : null,

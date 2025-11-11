@@ -8,7 +8,6 @@
     
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
-    <link rel="alternate icon" href="../assets/img/favicon.ico">
     
     <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
@@ -78,24 +77,47 @@
     
     <script src="../lib/jquery/jquery.min.js"></script>
     <script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="../assets/js/fetch-utils.js"></script>
     <script>
         document.getElementById('loginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             
-            const owner = document.getElementById('owner').value;
+            const owner = document.getElementById('owner').value.trim();
             const clave = document.getElementById('clave').value;
             const errorDiv = document.getElementById('errorMessage');
+            const submitButton = e.target.querySelector('button[type="submit"]');
+            
+            // Validación básica
+            if (!owner || !clave) {
+                errorDiv.textContent = 'Por favor, complete todos los campos';
+                errorDiv.style.display = 'block';
+                return;
+            }
             
             errorDiv.style.display = 'none';
             
+            // Deshabilitar botón durante el proceso
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Iniciando sesión...';
+            }
+            
             try {
-                const response = await fetch('../api/usuario/login', {
+                const response = await fetchWithCacheBusting('../api/usuario/login', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({ owner, clave })
                 });
+                
+                // Verificar si la respuesta es JSON
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    console.error('Respuesta no es JSON:', text);
+                    throw new Error('Error en la respuesta del servidor');
+                }
                 
                 const data = await response.json();
                 console.log('Respuesta del login:', data);
@@ -106,8 +128,9 @@
                     
                     // Guardar todos los datos en localStorage
                     localStorage.setItem('token', data.token);
-                    localStorage.setItem('iduser', data.usuario.iduser);
-                    localStorage.setItem('owner', data.usuario.owner);
+                    localStorage.setItem('iduser', data.usuario.iduser || '');
+                    localStorage.setItem('idcliente', data.usuario.idcliente || '');
+                    localStorage.setItem('owner', data.usuario.owner || '');
                     localStorage.setItem('NombreUsuario', data.usuario.NombreUsuario || '');
                     localStorage.setItem('IdRole', data.usuario.IdRole || '');
                     localStorage.setItem('max_campos_maestro', data.usuario.max_campos_maestro || 10);
@@ -118,15 +141,37 @@
                     console.log('Token guardado en localStorage:', tokenGuardado ? 'SÍ' : 'NO');
                     console.log('Token guardado (primeros 30 chars):', tokenGuardado ? tokenGuardado.substring(0, 30) + '...' : 'NO HAY TOKEN');
                     
-                    console.log('Redirigiendo a index.html...');
-                    window.location.href = '../index.html';
+                    // Esperar un momento para asegurar que localStorage se sincronice
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    
+                    // Verificar nuevamente antes de redirigir
+                    const tokenVerificado = localStorage.getItem('token');
+                    if (!tokenVerificado) {
+                        console.error('Error: Token no se guardó correctamente');
+                        errorDiv.textContent = 'Error al guardar la sesión. Por favor, intente nuevamente.';
+                        errorDiv.style.display = 'block';
+                        return;
+                    }
+                    
+                    console.log('Token verificado, redirigiendo a index.html...');
+                    // Usar location.replace para evitar problemas de caché del navegador
+                    window.location.replace('../index.html');
                 } else {
                     errorDiv.textContent = data.error || 'Credenciales inválidas';
                     errorDiv.style.display = 'block';
+                    if (submitButton) {
+                        submitButton.disabled = false;
+                        submitButton.innerHTML = '<i class="fas fa-sign-in-alt"></i> Iniciar Sesión';
+                    }
                 }
             } catch (error) {
-                errorDiv.textContent = 'Error al conectar con el servidor';
+                console.error('Error en login:', error);
+                errorDiv.textContent = error.message || 'Error al conectar con el servidor. Por favor, intente nuevamente.';
                 errorDiv.style.display = 'block';
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.innerHTML = '<i class="fas fa-sign-in-alt"></i> Iniciar Sesión';
+                }
             }
         });
     </script>

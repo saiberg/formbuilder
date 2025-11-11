@@ -1,7 +1,7 @@
 <?php
 // Configuración de la aplicación
 
-define('API_BASE_PATH', '/sistema-formularios/api/');
+define('API_BASE_PATH', '/formbuilder/api/');
 define('API_VERSION', '1.0.0');
 
 define('APP_NAME', 'Sistema de Formularios Dinámicos');

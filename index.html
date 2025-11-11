@@ -7,7 +7,6 @@
     
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
-    <link rel="alternate icon" href="assets/img/favicon.ico">
     
     <link href="lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
@@ -26,18 +25,7 @@
 </head>
 <body>
     <div class="sidebar">
-        <div class="sidebar-header">
-            <div>
-                <a href="index.html" class="sidebar-logo"><span>FormBuilder</span></a>
-                <small class="sidebar-logo-headline">Sistema de Formularios Dinámicos</small>
-            </div>
-        </div>
-        <div class="sidebar-body">
-            <ul class="nav nav-sidebar">
-                <li class="nav-item active"><a href="index.html" class="nav-link"><i data-feather="home"></i> Inicio</a></li>
-                <li class="nav-item"><a href="pages/formularios-crear.html" class="nav-link"><i data-feather="plus-circle"></i> Crear Formulario</a></li>
-            </ul>
-        </div>
+        <!-- El sidebar se carga dinámicamente -->
     </div>
     
     <div class="content content-page">
@@ -66,7 +54,7 @@
             <div>
                 <h4 class="content-title">Mis Formularios</h4>
             </div>
-            <div>
+            <div id="btnCrearFormularioContainer">
                 <a href="pages/formularios-crear.html" class="btn btn-primary">
                     <i data-feather="plus"></i> Crear Nuevo Formulario
                 </a>
@@ -88,9 +76,11 @@
                 <i data-feather="file-text" class="svg-64 text-muted mb-3"></i>
                 <h5>No tienes formularios creados</h5>
                 <p class="text-muted">Comienza creando tu primer formulario</p>
-                <a href="pages/formularios-crear.html" class="btn btn-primary">
-                    <i data-feather="plus"></i> Crear Formulario
-                </a>
+                <div id="btnCrearFormularioEmptyContainer">
+                    <a href="pages/formularios-crear.html" class="btn btn-primary">
+                        <i data-feather="plus"></i> Crear Formulario
+                    </a>
+                </div>
             </div>
         </div>
     </div>
@@ -99,13 +89,26 @@
     <script src="lib/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="lib/feather-icons/feather.min.js"></script>
     <script src="lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+    <script src="assets/js/fetch-utils.js"></script>
     <script src="assets/js/cassie.js"></script>
+    <script src="assets/js/load-sidebar.js"></script>
     
     <script>
         async function inicializarApp() {
             console.log('=== INICIO INICIALIZACIÓN APP ===');
             console.log('URL actual:', window.location.href);
             console.log('Token en localStorage:', localStorage.getItem('token') ? 'EXISTE' : 'NO EXISTE');
+            
+            // Esperar un momento para asegurar que el DOM esté completamente cargado
+            if (document.readyState === 'loading') {
+                await new Promise(resolve => {
+                    if (document.readyState === 'complete') {
+                        resolve();
+                    } else {
+                        document.addEventListener('DOMContentLoaded', resolve);
+                    }
+                });
+            }
             
             try {
                 const tokenValido = await validarToken();
@@ -119,11 +122,12 @@
                 console.log('Token válido, mostrando contenido');
                 document.body.classList.add('content-visible');
                 actualizarInfoUsuario();
+                ocultarBotonesSegunRol();
                 await cargarFormularios();
             } catch (error) {
                 console.error('Error al inicializar:', error);
                 console.error('Stack:', error.stack);
-                window.location.href = 'pages/page-signin.html';
+                window.location.replace('pages/page-signin.html');
             }
         }
         
@@ -135,9 +139,26 @@
             document.querySelectorAll('.nombre-usuario-initial').forEach(el => el.textContent = inicial);
         }
         
+        function ocultarBotonesSegunRol() {
+            const idRole = parseInt(localStorage.getItem('IdRole') || '2');
+            const isAdmin = idRole === 1;
+            
+            // Ocultar botón "Crear Formulario" en el header
+            const btnCrearContainer = document.getElementById('btnCrearFormularioContainer');
+            if (btnCrearContainer && !isAdmin) {
+                btnCrearContainer.style.display = 'none';
+            }
+            
+            // Ocultar botón "Crear Formulario" en el empty state
+            const btnCrearEmptyContainer = document.getElementById('btnCrearFormularioEmptyContainer');
+            if (btnCrearEmptyContainer && !isAdmin) {
+                btnCrearEmptyContainer.style.display = 'none';
+            }
+        }
+        
         async function cargarFormularios() {
             try {
-                const response = await fetch('api/formulario', {
+                const response = await fetchWithCacheBusting('api/formulario', {
                     headers: getAuthHeaders()
                 });
                 
@@ -149,9 +170,20 @@
                     const container = document.getElementById('formulariosList');
                     container.innerHTML = '';
                     
+                    const idRole = parseInt(localStorage.getItem('IdRole') || '2');
+                    const isAdmin = idRole === 1;
+                    
                     data.data.forEach(formulario => {
                         const card = document.createElement('div');
                         card.className = 'col-md-4 mb-4';
+                        
+                        // Botón Editar solo para administradores
+                        const btnEditar = isAdmin ? `
+                            <a href="pages/formularios-editar.html?id=${formulario.idformulario}" class="btn btn-sm btn-secondary">
+                                <i data-feather="settings"></i> Editar
+                            </a>
+                        ` : '';
+                        
                         card.innerHTML = `
                             <div class="card card-hover">
                                 <div class="card-body">
@@ -164,9 +196,7 @@
                                         <a href="pages/formularios-dashboard.html?id=${formulario.idformulario}" class="btn btn-sm btn-info">
                                             <i data-feather="bar-chart-2"></i> Dashboard
                                         </a>
-                                        <a href="pages/formularios-editar.html?id=${formulario.idformulario}" class="btn btn-sm btn-secondary">
-                                            <i data-feather="settings"></i> Editar
-                                        </a>
+                                        ${btnEditar}
                                     </div>
                                 </div>
                             </div>

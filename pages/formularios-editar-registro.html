@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>FormBuilder - Editar Registro</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+    <link rel="alternate icon" href="../assets/img/favicon.ico">
+    
+    <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
+    <link href="../assets/css/cassie.css" rel="stylesheet">
+    
+    <style>
+        body {
+            display: none;
+        }
+        body.content-visible {
+            display: block;
+        }
+        .detalle-item {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #f9f9f9;
+        }
+        .is-invalid {
+            border-color: #dc3545;
+        }
+        .is-invalid:focus {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+        }
+    </style>
+    
+    <script src="../assets/js/token-validation.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <!-- El sidebar se carga dinámicamente -->
+    </div>
+    
+    <div class="content content-page">
+        <div class="header">
+            <div class="header-right">
+                <div class="dropdown dropdown-loggeduser">
+                    <a href="" class="dropdown-link" data-toggle="dropdown">
+                        <div class="avatar avatar-sm">
+                            <span class="avatar-initial rounded-circle bg-primary nombre-usuario-initial">U</span>
+                        </div>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <div class="dropdown-menu-header">
+                            <h6 class="nombre-usuario">Usuario</h6>
+                        </div>
+                        <div class="dropdown-menu-body">
+                            <a onclick="cerrarSesion()" class="dropdown-item"><i data-feather="log-out"></i> Cerrar Sesión</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-header">
+            <div>
+                <h4 class="content-title" id="formularioNombre">Editar Registro</h4>
+            </div>
+        </div>
+        
+        <div class="content-body">
+            <div class="card">
+                <div class="card-body">
+                    <form id="formularioLlenar">
+                        <h5>Datos Maestro</h5>
+                        <div id="camposMaestro"></div>
+                        
+                        <hr>
+                        
+                        <h5>Datos Detalle</h5>
+                        <div id="detallesContainer"></div>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="agregarDetalle()">
+                            <i data-feather="plus"></i> Agregar Detalle
+                        </button>
+                        
+                        <hr>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i data-feather="save"></i> Actualizar Registro
+                        </button>
+                        <a href="#" id="btnCancelar" class="btn btn-secondary">Cancelar</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../lib/jquery/jquery.min.js"></script>
+    <script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="../lib/feather-icons/feather.min.js"></script>
+    <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+    <script src="../assets/js/fetch-utils.js"></script>
+    <script src="../assets/js/load-sidebar.js"></script>
+    
+    <script>
+        let formulario = null;
+        let registro = null;
+        let contadorDetalle = 0;
+        
+        async function inicializarApp() {
+            try {
+                const tokenValido = await validarToken();
+                if (!tokenValido) {
+                    return;
+                }
+                
+                document.body.classList.add('content-visible');
+                actualizarInfoUsuario();
+                
+                const urlParams = new URLSearchParams(window.location.search);
+                const idregistro = urlParams.get('id');
+                
+                if (!idregistro) {
+                    alert('ID de registro no proporcionado');
+                    window.location.href = '../index.html';
+                    return;
+                }
+                
+                await cargarRegistro(idregistro);
+            } catch (error) {
+                console.error('Error:', error);
+                window.location.href = 'page-signin.html';
+            }
+        }
+        
+        function actualizarInfoUsuario() {
+            const nombre = localStorage.getItem('NombreUsuario') || localStorage.getItem('owner') || 'Usuario';
+            const inicial = nombre.charAt(0).toUpperCase();
+            document.querySelectorAll('.nombre-usuario').forEach(el => el.textContent = nombre);
+            document.querySelectorAll('.nombre-usuario-initial').forEach(el => el.textContent = inicial);
+        }
+        
+        async function cargarRegistro(idregistro) {
+            try {
+                // Cargar el registro completo
+                const responseRegistro = await fetchWithCacheBusting(`../api/registro/detalle/${idregistro}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const dataRegistro = await responseRegistro.json();
+                
+                if (!dataRegistro.success || !dataRegistro.data) {
+                    alert('Error al cargar el registro');
+                    window.location.href = '../index.html';
+                    return;
+                }
+                
+                registro = dataRegistro.data;
+                
+                // Cargar el formulario
+                const responseFormulario = await fetchWithCacheBusting(`../api/formulario/${registro.idformulario}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const dataFormulario = await responseFormulario.json();
+                
+                if (dataFormulario.success && dataFormulario.data) {
+                    formulario = dataFormulario.data;
+                    document.getElementById('formularioNombre').textContent = `Editar: ${formulario.nombre}`;
+                    
+                    // Actualizar enlace de cancelar
+                    document.getElementById('btnCancelar').href = `formularios-dashboard.html?id=${formulario.idformulario}`;
+                    
+                    // Cargar campos maestro con datos existentes
+                    await cargarCamposMaestro(formulario.campos_maestro || [], registro.datos_maestro || []);
+                    
+                    // Cargar campos detalle
+                    cargarCamposDetalle(formulario.campos_detalle || []);
+                    
+                    // Cargar registros detalle existentes
+                    if (registro.registros_detalle && registro.registros_detalle.length > 0) {
+                        for (let index = 0; index < registro.registros_detalle.length; index++) {
+                            await agregarDetalleConDatos(registro.registros_detalle[index].datos || [], index);
+                        }
+                    }
+                } else {
+                    alert('Error al cargar el formulario');
+                    window.location.href = '../index.html';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al cargar el registro');
+            }
+        }
+        
+        async function cargarCamposMaestro(campos, datosExistentes = []) {
+            const container = document.getElementById('camposMaestro');
+            container.innerHTML = '';
+            
+            // Obtener el layout del formulario (vertical u horizontal)
+            const layout = formulario && formulario.layout ? formulario.layout : 'vertical';
+            const isHorizontal = layout === 'horizontal';
+            
+            // Si es horizontal, crear campos en filas
+            if (isHorizontal) {
+                // Calcular columnas por campo (máximo 3 campos por fila)
+                const camposPorFila = Math.min(3, campos.length);
+                const colSize = Math.floor(12 / camposPorFila);
+                
+                let currentRow = null;
+                
+                for (const [index, campo] of campos.entries()) {
+                    // Crear nueva fila cada 3 campos o al inicio
+                    if (index % camposPorFila === 0) {
+                        currentRow = document.createElement('div');
+                        currentRow.className = 'row';
+                        container.appendChild(currentRow);
+                    }
+                    
+                    const div = document.createElement('div');
+                    div.className = `col-md-${colSize} form-group`;
+                    div.innerHTML = crearInputCampo(campo, 'maestro');
+                    currentRow.appendChild(div);
+                    
+                    // Cargar registros asociados si es necesario
+                    if (campo.tipo_campo === 'asociado') {
+                        await cargarRegistrosAsociados(campo, 'maestro');
+                    }
+                    
+                    // Cargar valor existente si existe
+                    const input = document.getElementById(`maestro-${campo.idcampo}`);
+                    if (input && datosExistentes.length > 0) {
+                        const datoExistente = datosExistentes.find(d => d.idcampo === campo.idcampo);
+                        if (datoExistente && datoExistente.valor) {
+                            let valor = datoExistente.valor;
+                            
+                            // Si es campo asociado, esperar a que se carguen las opciones
+                            if (campo.tipo_campo === 'asociado') {
+                                await new Promise(resolve => setTimeout(resolve, 500));
+                                if (input.querySelector(`option[value="${valor}"]`)) {
+                                    input.value = valor;
+                                } else {
+                                    await new Promise(resolve => setTimeout(resolve, 1000));
+                                    if (input.querySelector(`option[value="${valor}"]`)) {
+                                        input.value = valor;
+                                    }
+                                }
+                            } else {
+                                // Formatear números con separador de miles
+                                if (campo.tipo_campo === 'numero' || campo.tipo_campo === 'calculado') {
+                                    const num = parseFloat(valor);
+                                    if (!isNaN(num)) {
+                                        valor = formatearNumero(valor);
+                                    }
+                                }
+                                input.value = valor;
+                            }
+                        }
+                    }
+                    
+                    // Agregar listener para recalcular campos calculados cuando cambia el valor
+                    if (input && campo.tipo_campo !== 'calculado') {
+                        // Prevenir entrada de caracteres no válidos en campos numéricos
+                        if (campo.tipo_campo === 'numero') {
+                            input.addEventListener('keypress', function(e) {
+                                const char = String.fromCharCode(e.which);
+                                // Permitir números, punto decimal, signos + y -, y teclas de control
+                                if (!/[0-9.\-+]/.test(char) && !e.ctrlKey && !e.metaKey) {
+                                    e.preventDefault();
+                                }
+                            });
+                            input.addEventListener('paste', function(e) {
+                                const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+                                // Limpiar el texto pegado y verificar si es un número válido
+                                const valorLimpio = limpiarNumero(pastedText);
+                                if (valorLimpio && isNaN(parseFloat(valorLimpio)) && valorLimpio !== '' && valorLimpio !== '-') {
+                                    e.preventDefault();
+                                    input.classList.add('is-invalid');
+                                    input.setAttribute('title', 'Solo se permiten números');
+                                }
+                            });
+                        }
+                        
+                        input.addEventListener('input', function() {
+                            // Formatear número con separador de miles si es campo numérico
+                            if (campo.tipo_campo === 'numero') {
+                                const cursorPos = input.selectionStart;
+                                const valorLimpio = limpiarNumero(input.value);
+                                const valorFormateado = formatearNumero(valorLimpio);
+                                
+                                // Calcular nueva posición del cursor
+                                const diferencia = valorFormateado.length - input.value.length;
+                                input.value = valorFormateado;
+                                
+                                // Restaurar posición del cursor
+                                const nuevaPos = Math.max(0, Math.min(cursorPos + diferencia, valorFormateado.length));
+                                input.setSelectionRange(nuevaPos, nuevaPos);
+                            }
+                            
+                            // Validar tipo de dato en tiempo real
+                            if (input.value && input.value.trim() !== '') {
+                                let opciones = null;
+                                if (campo.tipo_campo === 'select' && campo.opciones) {
+                                    try {
+                                        opciones = JSON.parse(campo.opciones);
+                                    } catch (e) {}
+                                }
+                                const validacion = validarTipoDato(input.value, campo.tipo_campo, opciones);
+                                if (!validacion.valido) {
+                                    input.classList.add('is-invalid');
+                                    input.setAttribute('title', validacion.mensaje);
+                                } else {
+                                    input.classList.remove('is-invalid');
+                                    input.removeAttribute('title');
+                                }
+                            } else {
+                                input.classList.remove('is-invalid');
+                                input.removeAttribute('title');
+                            }
+                            // Recalcular campos calculados
+                            recalcularCamposCalculados(campos, 'maestro');
+                        });
+                        input.addEventListener('blur', function() {
+                            // Formatear al perder el foco si es campo numérico
+                            if (campo.tipo_campo === 'numero' && input.value) {
+                                const valorLimpio = limpiarNumero(input.value);
+                                if (valorLimpio) {
+                                    input.value = formatearNumero(valorLimpio);
+                                }
+                            }
+                            
+                            // Validar al perder el foco
+                            if (input.value && input.value.trim() !== '') {
+                                let opciones = null;
+                                if (campo.tipo_campo === 'select' && campo.opciones) {
+                                    try {
+                                        opciones = JSON.parse(campo.opciones);
+                                    } catch (e) {}
+                                }
+                                const validacion = validarTipoDato(input.value, campo.tipo_campo, opciones);
+                                if (!validacion.valido) {
+                                    input.classList.add('is-invalid');
+                                    input.setAttribute('title', validacion.mensaje);
+                                } else {
+                                    input.classList.remove('is-invalid');
+                                    input.removeAttribute('title');
+                                }
+                            }
+                            recalcularCamposCalculados(campos, 'maestro');
+                        });
+                    }
+                }
+            } else {
+                // Layout vertical (por defecto)
+                for (const campo of campos) {
+                    const div = document.createElement('div');
+                    div.className = 'form-group';
+                    div.innerHTML = crearInputCampo(campo, 'maestro');
+                    container.appendChild(div);
+                    
+                    // Cargar registros asociados si es necesario
+                    if (campo.tipo_campo === 'asociado') {
+                        await cargarRegistrosAsociados(campo, 'maestro');
+                    }
+                    
+                    // Cargar valor existente si existe
+                    const input = document.getElementById(`maestro-${campo.idcampo}`);
+                    if (input && datosExistentes.length > 0) {
+                        const datoExistente = datosExistentes.find(d => d.idcampo === campo.idcampo);
+                        if (datoExistente && datoExistente.valor) {
+                            let valor = datoExistente.valor;
+                            
+                            // Si es campo asociado, esperar a que se carguen las opciones
+                            if (campo.tipo_campo === 'asociado') {
+                                await new Promise(resolve => setTimeout(resolve, 500));
+                                if (input.querySelector(`option[value="${valor}"]`)) {
+                                    input.value = valor;
+                                } else {
+                                    await new Promise(resolve => setTimeout(resolve, 1000));
+                                    if (input.querySelector(`option[value="${valor}"]`)) {
+                                        input.value = valor;
+                                    }
+                                }
+                            } else {
+                                // Formatear números con separador de miles
+                                if (campo.tipo_campo === 'numero' || campo.tipo_campo === 'calculado') {
+                                    const num = parseFloat(valor);
+                                    if (!isNaN(num)) {
+                                        valor = formatearNumero(valor);
+                                    }
+                                }
+                                input.value = valor;
+                            }
+                        }
+                    }
+                    
+                    // Agregar listener para recalcular campos calculados cuando cambia el valor
+                    if (input && campo.tipo_campo !== 'calculado') {
+                        // Prevenir entrada de caracteres no válidos en campos numéricos
+                        if (campo.tipo_campo === 'numero') {
+                            input.addEventListener('keypress', function(e) {
+                                const char = String.fromCharCode(e.which);
+                                // Permitir números, punto decimal, signos + y -, y teclas de control
+                                if (!/[0-9.\-+]/.test(char) && !e.ctrlKey && !e.metaKey) {
+                                    e.preventDefault();
+                                }
+                            });
+                            input.addEventListener('paste', function(e) {
+                                const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+                                // Limpiar el texto pegado y verificar si es un número válido
+                                const valorLimpio = limpiarNumero(pastedText);
+                                if (valorLimpio && isNaN(parseFloat(valorLimpio)) && valorLimpio !== '' && valorLimpio !== '-') {
+                                    e.preventDefault();
+                                    input.classList.add('is-invalid');
+                                    input.setAttribute('title', 'Solo se permiten números');
+                                }
+                            });
+                        }
+                        
+                        input.addEventListener('input', function() {
+                            // Formatear número con separador de miles si es campo numérico
+                            if (campo.tipo_campo === 'numero') {
+                                const cursorPos = input.selectionStart;
+                                const valorLimpio = limpiarNumero(input.value);
+                                const valorFormateado = formatearNumero(valorLimpio);
+                                
+                                // Calcular nueva posición del cursor
+                                const diferencia = valorFormateado.length - input.value.length;
+                                input.value = valorFormateado;
+                                
+                                // Restaurar posición del cursor
+                                const nuevaPos = Math.max(0, Math.min(cursorPos + diferencia, valorFormateado.length));
+                                input.setSelectionRange(nuevaPos, nuevaPos);
+                            }
+                            
+                            // Validar tipo de dato en tiempo real
+                            if (input.value && input.value.trim() !== '') {
+                                let opciones = null;
+                                if (campo.tipo_campo === 'select' && campo.opciones) {
+                                    try {
+                                        opciones = JSON.parse(campo.opciones);
+                                    } catch (e) {}
+                                }
+                                const validacion = validarTipoDato(input.value, campo.tipo_campo, opciones);
+                                if (!validacion.valido) {
+                                    input.classList.add('is-invalid');
+                                    input.setAttribute('title', validacion.mensaje);
+                                } else {
+                                    input.classList.remove('is-invalid');
+                                    input.removeAttribute('title');
+                                }
+                            } else {
+                                input.classList.remove('is-invalid');
+                                input.removeAttribute('title');
+                            }
+                            // Recalcular campos calculados
+                            recalcularCamposCalculados(campos, 'maestro');
+                        });
+                        input.addEventListener('blur', function() {
+                            // Formatear al perder el foco si es campo numérico
+                            if (campo.tipo_campo === 'numero' && input.value) {
+                                const valorLimpio = limpiarNumero(input.value);
+                                if (valorLimpio) {
+                                    input.value = formatearNumero(valorLimpio);
+                                }
+                            }
+                            
+                            // Validar al perder el foco
+                            if (input.value && input.value.trim() !== '') {
+                                let opciones = null;
+                                if (campo.tipo_campo === 'select' && campo.opciones) {
+                                    try {
+                                        opciones = JSON.parse(campo.opciones);
+                                    } catch (e) {}
+                                }
+                                const validacion = validarTipoDato(input.value, campo.tipo_campo, opciones);
+                                if (!validacion.valido) {
+                                    input.classList.add('is-invalid');
+                                    input.setAttribute('title', validacion.mensaje);
+                                } else {
+                                    input.classList.remove('is-invalid');
+                                    input.removeAttribute('title');
+                                }
+                            }
+                            recalcularCamposCalculados(campos, 'maestro');
+                        });
+                    }
+                }
+            }
+            
+            // Recalcular campos calculados inicialmente
+            recalcularCamposCalculados(campos, 'maestro');
+        }
+        
+        async function agregarDetalleConDatos(datosExistentes, indice) {
+            if (!window.camposDetalle || window.camposDetalle.length === 0) {
+                return;
+            }
+            
+            const indiceDetalle = indice;
+            contadorDetalle = Math.max(contadorDetalle, indice + 1);
+            
+            const container = document.getElementById('detallesContainer');
+            const div = document.createElement('div');
+            div.className = 'detalle-item';
+            div.id = `detalle-${indiceDetalle}`;
+            
+            // Obtener el layout del formulario
+            const layout = formulario && formulario.layout ? formulario.layout : 'vertical';
+            const isHorizontal = layout === 'horizontal';
+            
+            let html = `<h6>Detalle ${indiceDetalle + 1} <button type="button" class="btn btn-sm btn-danger float-right" onclick="eliminarDetalle(${indiceDetalle})"><i data-feather="trash-2"></i></button></h6>`;
+            
+            if (isHorizontal) {
+                const totalCampos = window.camposDetalle.length;
+                let colSize;
+                
+                if (totalCampos <= 2) {
+                    colSize = 6;
+                } else if (totalCampos <= 3) {
+                    colSize = 4;
+                } else if (totalCampos <= 4) {
+                    colSize = 3;
+                } else if (totalCampos <= 6) {
+                    colSize = 2;
+                } else {
+                    colSize = 2;
+                }
+                
+                const camposPorFila = Math.floor(12 / colSize);
+                
+                let currentRow = null;
+                window.camposDetalle.forEach((campo, index) => {
+                    if (index % camposPorFila === 0) {
+                        if (currentRow) {
+                            html += '</div>';
+                        }
+                        html += '<div class="row">';
+                        currentRow = true;
+                    }
+                    
+                    html += `<div class="col-md-${colSize} form-group">${crearInputCampo(campo, 'detalle', indiceDetalle)}</div>`;
+                });
+                
+                if (currentRow) {
+                    html += '</div>';
+                }
+            } else {
+                window.camposDetalle.forEach(campo => {
+                    html += `<div class="form-group">${crearInputCampo(campo, 'detalle', indiceDetalle)}</div>`;
+                });
+            }
+            
+            div.innerHTML = html;
+            container.appendChild(div);
+            
+            // Cargar valores existentes
+            for (const campo of window.camposDetalle) {
+                // Cargar registros asociados si es necesario
+                if (campo.tipo_campo === 'asociado') {
+                    await cargarRegistrosAsociados(campo, 'detalle', indiceDetalle);
+                }
+                
+                const input = document.getElementById(`detalle-${indiceDetalle}-${campo.idcampo}`);
+                if (input && datosExistentes.length > 0) {
+                    const datoExistente = datosExistentes.find(d => d.idcampo === campo.idcampo);
+                    if (datoExistente && datoExistente.valor) {
+                        let valor = datoExistente.valor;
+                        
+                        // Si es campo asociado, esperar a que se carguen las opciones
+                        if (campo.tipo_campo === 'asociado') {
+                            await new Promise(resolve => setTimeout(resolve, 500));
+                            if (input.querySelector(`option[value="${valor}"]`)) {
+                                input.value = valor;
+                            } else {
+                                await new Promise(resolve => setTimeout(resolve, 1000));
+                                if (input.querySelector(`option[value="${valor}"]`)) {
+                                    input.value = valor;
+                                }
+                            }
+                        } else {
+                            // Formatear números con separador de miles
+                            if (campo.tipo_campo === 'numero' || campo.tipo_campo === 'calculado') {
+                                const num = parseFloat(valor);
+                                if (!isNaN(num)) {
+                                    valor = formatearNumero(valor);
+                                }
+                            }
+                            input.value = valor;
+                        }
+                    }
+                }
+            }
+            
+            // Agregar listeners (igual que en agregarDetalle)
+            window.camposDetalle.forEach(campo => {
+                const input = document.getElementById(`detalle-${indiceDetalle}-${campo.idcampo}`);
+                if (input && campo.tipo_campo !== 'calculado') {
+                    if (campo.tipo_campo === 'numero') {
+                        input.addEventListener('keypress', function(e) {
+                            const char = String.fromCharCode(e.which);
+                            if (!/[0-9.\-+]/.test(char) && !e.ctrlKey && !e.metaKey) {
+                                e.preventDefault();
+                            }
+                        });
+                        input.addEventListener('paste', function(e) {
+                            const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+                            if (isNaN(pastedText) && pastedText !== '' && pastedText !== '-') {
+                                e.preventDefault();
+                                input.classList.add('is-invalid');
+                                input.setAttribute('title', 'Solo se permiten números');
+                            }
+                        });
+                    }
+                    
+                    input.addEventListener('input', function() {
+                        if (campo.tipo_campo === 'numero') {
+                            const cursorPos = input.selectionStart;
+                            const valorLimpio = limpiarNumero(input.value);
+                            const valorFormateado = formatearNumero(valorLimpio);
+                            const diferencia = valorFormateado.length - input.value.length;
+                            input.value = valorFormateado;
+                            const nuevaPos = Math.max(0, Math.min(cursorPos + diferencia, valorFormateado.length));
+                            input.setSelectionRange(nuevaPos, nuevaPos);
+                        }
+                        
+                        if (input.value && input.value.trim() !== '') {
+                            let opciones = null;
+                            if (campo.tipo_campo === 'select' && campo.opciones) {
+                                try {
+                                    opciones = JSON.parse(campo.opciones);
+                                } catch (e) {}
+                            }
+                            const validacion = validarTipoDato(input.value, campo.tipo_campo, opciones);
+                            if (!validacion.valido) {
+                                input.classList.add('is-invalid');
+                                input.setAttribute('title', validacion.mensaje);
+                            } else {
+                                input.classList.remove('is-invalid');
+                                input.removeAttribute('title');
+                            }
+                        } else {
+                            input.classList.remove('is-invalid');
+                            input.removeAttribute('title');
+                        }
+                        recalcularCamposCalculados(window.camposDetalle, 'detalle', indiceDetalle);
+                    });
+                    input.addEventListener('blur', function() {
+                        if (campo.tipo_campo === 'numero' && input.value) {
+                            const valorLimpio = limpiarNumero(input.value);
+                            if (valorLimpio) {
+                                input.value = formatearNumero(valorLimpio);
+                            }
+                        }
+                        
+                        if (input.value && input.value.trim() !== '') {
+                            let opciones = null;
+                            if (campo.tipo_campo === 'select' && campo.opciones) {
+                                try {
+                                    opciones = JSON.parse(campo.opciones);
+                                } catch (e) {}
+                            }
+                            const validacion = validarTipoDato(input.value, campo.tipo_campo, opciones);
+                            if (!validacion.valido) {
+                                input.classList.add('is-invalid');
+                                input.setAttribute('title', validacion.mensaje);
+                            } else {
+                                input.classList.remove('is-invalid');
+                                input.removeAttribute('title');
+                            }
+                        }
+                        recalcularCamposCalculados(window.camposDetalle, 'detalle', indiceDetalle);
+                    });
+                }
+            });
+            
+            // Recalcular campos calculados inicialmente
+            recalcularCamposCalculados(window.camposDetalle, 'detalle', indiceDetalle);
+            
+            feather.replace();
+        }
+        
+        function cargarCamposDetalle(campos) {
+            // Los campos detalle se crearán dinámicamente al agregar detalles
+            window.camposDetalle = campos;
+        }
+        
+        // Función para formatear número con separador de miles
+        function formatearNumero(valor) {
+            if (!valor || valor === '') return '';
+            // Limpiar el valor primero (remover comas y espacios)
+            const valorLimpio = valor.toString().replace(/,/g, '').replace(/\s/g, '');
+            // Verificar si es un número válido
+            const num = parseFloat(valorLimpio);
+            if (isNaN(num)) return valor; // Si no es número, devolver el valor original
+            
+            // Separar parte entera y decimal
+            const partes = valorLimpio.split('.');
+            const parteEntera = partes[0];
+            const parteDecimal = partes.length > 1 ? '.' + partes[1] : '';
+            
+            // Agregar separador de miles
+            const parteEnteraFormateada = parteEntera.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            
+            return parteEnteraFormateada + parteDecimal;
+        }
+        
+        // Función para limpiar formato de número (remover comas)
+        function limpiarNumero(valor) {
+            if (!valor || valor === '') return '';
+            return valor.toString().replace(/,/g, '').replace(/\s/g, '');
+        }
+        
+        // Función para validar tipo de dato
+        function validarTipoDato(valor, tipoCampo, opciones = null) {
+            if (!valor || valor.trim() === '') {
+                return { valido: true, mensaje: '' }; // Los campos vacíos se validan con required
+            }
+            
+            switch (tipoCampo) {
+                case 'numero':
+                    // Limpiar el valor antes de validar
+                    const valorLimpio = limpiarNumero(valor);
+                    const num = parseFloat(valorLimpio);
+                    if (isNaN(num)) {
+                        return { valido: false, mensaje: 'Debe ser un número válido' };
+                    }
+                    break;
+                case 'email':
+                    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                    if (!emailRegex.test(valor)) {
+                        return { valido: false, mensaje: 'Debe ser un email válido' };
+                    }
+                    break;
+                case 'date':
+                    const fecha = new Date(valor);
+                    if (isNaN(fecha.getTime())) {
+                        return { valido: false, mensaje: 'Debe ser una fecha válida' };
+                    }
+                    break;
+                case 'select':
+                    if (opciones && !opciones.includes(valor)) {
+                        return { valido: false, mensaje: 'Debe seleccionar una opción válida' };
+                    }
+                    break;
+            }
+            
+            return { valido: true, mensaje: '' };
+        }
+        
+        function crearInputCampo(campo, tipo, indiceDetalle = null) {
+            // Para detalles, incluir el índice en el ID
+            const id = (tipo === 'detalle' && indiceDetalle !== null) 
+                ? `${tipo}-${indiceDetalle}-${campo.idcampo}` 
+                : `${tipo}-${campo.idcampo}`;
+            const name = (tipo === 'detalle' && indiceDetalle !== null)
+                ? `detalle_${campo.idcampo}`
+                : `campo_${campo.idcampo}`;
+            let input = '';
+            
+            switch (campo.tipo_campo) {
+                case 'textarea':
+                    input = `<textarea id="${id}" name="${name}" class="form-control" ${campo.requerido ? 'required' : ''}></textarea>`;
+                    break;
+                case 'select':
+                    const opciones = campo.opciones ? JSON.parse(campo.opciones) : [];
+                    input = `<select id="${id}" name="${name}" class="form-control" ${campo.requerido ? 'required' : ''}>
+                        <option value="">Seleccione...</option>
+                        ${opciones.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                    </select>`;
+                    break;
+                case 'date':
+                    input = `<input type="date" id="${id}" name="${name}" class="form-control" ${campo.requerido ? 'required' : ''}>`;
+                    break;
+                case 'numero':
+                    // Usar type="text" para permitir separador de miles
+                    input = `<input type="text" id="${id}" name="${name}" class="form-control campo-numero" ${campo.requerido ? 'required' : ''}>`;
+                    break;
+                case 'email':
+                    input = `<input type="email" id="${id}" name="${name}" class="form-control" ${campo.requerido ? 'required' : ''}>`;
+                    break;
+                case 'calculado':
+                    // Usar type="text" para permitir separador de miles en campos calculados
+                    input = `<input type="text" id="${id}" name="${name}" class="form-control campo-calculado" readonly>`;
+                    break;
+                case 'asociado':
+                    // Crear select para campo asociado, se llenará dinámicamente
+                    input = `<select id="${id}" name="${name}" class="form-control campo-asociado" ${campo.requerido ? 'required' : ''}>
+                        <option value="">Cargando registros...</option>
+                    </select>`;
+                    break;
+                default:
+                    input = `<input type="text" id="${id}" name="${name}" class="form-control" ${campo.requerido ? 'required' : ''}>`;
+            }
+            
+            return `
+                <label>${campo.etiqueta} ${campo.requerido ? '<span class="text-danger">*</span>' : ''}</label>
+                ${input}
+            `;
+        }
+        
+        // Función para cargar registros asociados
+        async function cargarRegistrosAsociados(campo, tipo, indiceDetalle = null) {
+            try {
+                if (campo.tipo_campo !== 'asociado' || !campo.validacion) {
+                    return;
+                }
+                
+                const validacionData = JSON.parse(campo.validacion);
+                const idFormularioAsociado = validacionData.formulario_asociado;
+                
+                if (!idFormularioAsociado) {
+                    return;
+                }
+                
+                const id = (tipo === 'detalle' && indiceDetalle !== null) 
+                    ? `detalle-${indiceDetalle}-${campo.idcampo}` 
+                    : `maestro-${campo.idcampo}`;
+                const select = document.getElementById(id);
+                
+                if (!select) {
+                    return;
+                }
+                
+                // Cargar registros del formulario asociado
+                const response = await fetchWithCacheBusting(`../api/registro/${idFormularioAsociado}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    select.innerHTML = '<option value="">Seleccione un registro...</option>';
+                    data.data.forEach(registro => {
+                        const fecha = new Date(registro.fecha_registro);
+                        const fechaFormateada = fecha.toLocaleString('es-ES', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        });
+                        const option = document.createElement('option');
+                        option.value = registro.idregistro;
+                        option.textContent = `${registro.idregistro} - ${fechaFormateada}`;
+                        select.appendChild(option);
+                    });
+                } else {
+                    select.innerHTML = '<option value="">No hay registros disponibles</option>';
+                }
+            } catch (error) {
+                console.error('Error al cargar registros asociados:', error);
+                const id = (tipo === 'detalle' && indiceDetalle !== null) 
+                    ? `detalle-${indiceDetalle}-${campo.idcampo}` 
+                    : `maestro-${campo.idcampo}`;
+                const select = document.getElementById(id);
+                if (select) {
+                    select.innerHTML = '<option value="">Error al cargar registros</option>';
+                }
+            }
+        }
+        
+        // Función para evaluar fórmulas
+        function evaluarFormula(formula, campos, tipo) {
+            try {
+                // Obtener todos los valores de los campos del mismo tipo
+                const valores = {};
+                campos.forEach(campo => {
+                    // Solo considerar campos numéricos (no calculados) para la fórmula
+                    if (campo.tipo_campo !== 'calculado' && (campo.tipo_campo === 'numero' || campo.tipo_campo === 'text')) {
+                        const inputId = `${tipo}-${campo.idcampo}`;
+                        const input = document.getElementById(inputId);
+                        if (input) {
+                            // Limpiar formato de miles antes de parsear
+                            const valorLimpio = limpiarNumero(input.value);
+                            const valor = parseFloat(valorLimpio) || 0;
+                            valores[campo.nombre_campo] = valor;
+                        }
+                    }
+                });
+                
+                // Reemplazar {nombre_campo} con los valores
+                let expresion = formula;
+                for (const [nombreCampo, valor] of Object.entries(valores)) {
+                    expresion = expresion.replace(new RegExp(`\\{${nombreCampo}\\}`, 'g'), valor);
+                }
+                
+                // Evaluar la expresión matemática de forma segura
+                // Solo permitir números, operadores matemáticos y paréntesis
+                if (!/^[0-9+\-*/().\s]+$/.test(expresion)) {
+                    return 0;
+                }
+                
+                // Usar Function constructor para evaluar de forma segura
+                const resultado = Function('"use strict"; return (' + expresion + ')')();
+                return isNaN(resultado) ? 0 : resultado;
+            } catch (error) {
+                console.error('Error al evaluar fórmula:', error);
+                return 0;
+            }
+        }
+        
+        // Función para recalcular todos los campos calculados
+        function recalcularCamposCalculados(campos, tipo, indiceDetalle = null) {
+            campos.forEach(campo => {
+                if (campo.tipo_campo === 'calculado' && campo.validacion) {
+                    try {
+                        const validacionData = JSON.parse(campo.validacion);
+                        if (validacionData.formula) {
+                            let inputId;
+                            if (tipo === 'detalle' && indiceDetalle !== null) {
+                                inputId = `${tipo}-${indiceDetalle}-${campo.idcampo}`;
+                            } else {
+                                inputId = `${tipo}-${campo.idcampo}`;
+                            }
+                            const input = document.getElementById(inputId);
+                            if (input) {
+                                // Obtener todos los campos del mismo tipo para evaluar la fórmula
+                                let camposParaEvaluar = campos;
+                                if (tipo === 'detalle' && indiceDetalle !== null) {
+                                    // Para detalles, necesitamos obtener los valores del detalle específico
+                                    const resultado = evaluarFormulaDetalle(validacionData.formula, campos, indiceDetalle);
+                                    // Formatear el resultado con separador de miles
+                                    input.value = formatearNumero(resultado.toFixed(2));
+                                } else {
+                                    const resultado = evaluarFormula(validacionData.formula, campos, tipo);
+                                    // Formatear el resultado con separador de miles
+                                    input.value = formatearNumero(resultado.toFixed(2));
+                                }
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error al recalcular campo calculado:', error);
+                    }
+                }
+            });
+        }
+        
+        // Función para evaluar fórmulas en campos detalle
+        function evaluarFormulaDetalle(formula, campos, indiceDetalle) {
+            try {
+                // Obtener todos los valores de los campos del detalle específico
+                const valores = {};
+                campos.forEach(campo => {
+                    // Solo considerar campos numéricos (no calculados) para la fórmula
+                    if (campo.tipo_campo !== 'calculado' && (campo.tipo_campo === 'numero' || campo.tipo_campo === 'text')) {
+                        const inputId = `detalle-${indiceDetalle}-${campo.idcampo}`;
+                        const input = document.getElementById(inputId);
+                        if (input) {
+                            // Limpiar formato de miles antes de parsear
+                            const valorLimpio = limpiarNumero(input.value);
+                            const valor = parseFloat(valorLimpio) || 0;
+                            valores[campo.nombre_campo] = valor;
+                        }
+                    }
+                });
+                
+                // Reemplazar {nombre_campo} con los valores
+                let expresion = formula;
+                for (const [nombreCampo, valor] of Object.entries(valores)) {
+                    expresion = expresion.replace(new RegExp(`\\{${nombreCampo}\\}`, 'g'), valor);
+                }
+                
+                // Evaluar la expresión matemática de forma segura
+                if (!/^[0-9+\-*/().\s]+$/.test(expresion)) {
+                    return 0;
+                }
+                
+                const resultado = Function('"use strict"; return (' + expresion + ')')();
+                return isNaN(resultado) ? 0 : resultado;
+            } catch (error) {
+                console.error('Error al evaluar fórmula de detalle:', error);
+                return 0;
+            }
+        }
+        
+        async function agregarDetalle() {
+            if (!window.camposDetalle || window.camposDetalle.length === 0) {
+                alert('Este formulario no tiene campos detalle');
+                return;
+            }
+            
+            // Capturar el índice del detalle en una variable local para evitar problemas con el valor global
+            const indiceDetalle = contadorDetalle;
+            
+            const container = document.getElementById('detallesContainer');
+            const div = document.createElement('div');
+            div.className = 'detalle-item';
+            div.id = `detalle-${indiceDetalle}`;
+            
+            // Obtener el layout del formulario
+            const layout = formulario && formulario.layout ? formulario.layout : 'vertical';
+            const isHorizontal = layout === 'horizontal';
+            
+            let html = `<h6>Detalle ${indiceDetalle + 1} <button type="button" class="btn btn-sm btn-danger float-right" onclick="eliminarDetalle(${indiceDetalle})"><i data-feather="trash-2"></i></button></h6>`;
+            
+            if (isHorizontal) {
+                // Layout horizontal: intentar poner la mayor cantidad de campos en una línea
+                // Calcular el tamaño de columna basado en la cantidad de campos
+                const totalCampos = window.camposDetalle.length;
+                let colSize;
+                
+                // Determinar el tamaño de columna para maximizar campos por fila
+                if (totalCampos <= 2) {
+                    colSize = 6; // 2 campos por fila
+                } else if (totalCampos <= 3) {
+                    colSize = 4; // 3 campos por fila
+                } else if (totalCampos <= 4) {
+                    colSize = 3; // 4 campos por fila
+                } else if (totalCampos <= 6) {
+                    colSize = 2; // 6 campos por fila
+                } else {
+                    colSize = 2; // Máximo 6 campos por fila para mantener legibilidad
+                }
+                
+                const camposPorFila = Math.floor(12 / colSize);
+                
+                let currentRow = null;
+                window.camposDetalle.forEach((campo, index) => {
+                    // Crear nueva fila cuando se alcance el máximo de campos por fila
+                    if (index % camposPorFila === 0) {
+                        if (currentRow) {
+                            html += '</div>';
+                        }
+                        html += '<div class="row">';
+                        currentRow = true;
+                    }
+                    
+                    html += `<div class="col-md-${colSize} form-group">${crearInputCampo(campo, 'detalle', indiceDetalle)}</div>`;
+                });
+                
+                if (currentRow) {
+                    html += '</div>';
+                }
+            } else {
+                // Layout vertical (por defecto)
+                window.camposDetalle.forEach(campo => {
+                    html += `<div class="form-group">${crearInputCampo(campo, 'detalle', indiceDetalle)}</div>`;
+                });
+            }
+            
+            div.innerHTML = html;
+            container.appendChild(div);
+            
+            // Cargar registros asociados para campos detalle
+            for (const campo of window.camposDetalle) {
+                if (campo.tipo_campo === 'asociado') {
+                    await cargarRegistrosAsociados(campo, 'detalle', indiceDetalle);
+                }
+            }
+            
+            // Agregar listeners para recalcular campos calculados
+            window.camposDetalle.forEach(campo => {
+                const input = document.getElementById(`detalle-${indiceDetalle}-${campo.idcampo}`);
+                if (input && campo.tipo_campo !== 'calculado') {
+                    // Prevenir entrada de caracteres no válidos en campos numéricos
+                    if (campo.tipo_campo === 'numero') {
+                        input.addEventListener('keypress', function(e) {
+                            const char = String.fromCharCode(e.which);
+                            if (!/[0-9.\-+]/.test(char) && !e.ctrlKey && !e.metaKey) {
+                                e.preventDefault();
+                            }
+                        });
+                        input.addEventListener('paste', function(e) {
+                            const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+                            if (isNaN(pastedText) && pastedText !== '' && pastedText !== '-') {
+                                e.preventDefault();
+                                input.classList.add('is-invalid');
+                                input.setAttribute('title', 'Solo se permiten números');
+                            }
+                        });
+                    }
+                    
+                    input.addEventListener('input', function() {
+                        // Formatear número con separador de miles si es campo numérico
+                        if (campo.tipo_campo === 'numero') {
+                            const cursorPos = input.selectionStart;
+                            const valorLimpio = limpiarNumero(input.value);
+                            const valorFormateado = formatearNumero(valorLimpio);
+                            
+                            // Calcular nueva posición del cursor
+                            const diferencia = valorFormateado.length - input.value.length;
+                            input.value = valorFormateado;
+                            
+                            // Restaurar posición del cursor
+                            const nuevaPos = Math.max(0, Math.min(cursorPos + diferencia, valorFormateado.length));
+                            input.setSelectionRange(nuevaPos, nuevaPos);
+                        }
+                        
+                        // Validar tipo de dato en tiempo real
+                        if (input.value && input.value.trim() !== '') {
+                            let opciones = null;
+                            if (campo.tipo_campo === 'select' && campo.opciones) {
+                                try {
+                                    opciones = JSON.parse(campo.opciones);
+                                } catch (e) {}
+                            }
+                            const validacion = validarTipoDato(input.value, campo.tipo_campo, opciones);
+                            if (!validacion.valido) {
+                                input.classList.add('is-invalid');
+                                input.setAttribute('title', validacion.mensaje);
+                            } else {
+                                input.classList.remove('is-invalid');
+                                input.removeAttribute('title');
+                            }
+                        } else {
+                            input.classList.remove('is-invalid');
+                            input.removeAttribute('title');
+                        }
+                        // Recalcular campos calculados usando el índice local capturado
+                        recalcularCamposCalculados(window.camposDetalle, 'detalle', indiceDetalle);
+                    });
+                    input.addEventListener('blur', function() {
+                        // Formatear al perder el foco si es campo numérico
+                        if (campo.tipo_campo === 'numero' && input.value) {
+                            const valorLimpio = limpiarNumero(input.value);
+                            if (valorLimpio) {
+                                input.value = formatearNumero(valorLimpio);
+                            }
+                        }
+                        
+                        // Validar al perder el foco
+                        if (input.value && input.value.trim() !== '') {
+                            let opciones = null;
+                            if (campo.tipo_campo === 'select' && campo.opciones) {
+                                try {
+                                    opciones = JSON.parse(campo.opciones);
+                                } catch (e) {}
+                            }
+                            const validacion = validarTipoDato(input.value, campo.tipo_campo, opciones);
+                            if (!validacion.valido) {
+                                input.classList.add('is-invalid');
+                                input.setAttribute('title', validacion.mensaje);
+                            } else {
+                                input.classList.remove('is-invalid');
+                                input.removeAttribute('title');
+                            }
+                        }
+                        // Recalcular campos calculados usando el índice local capturado
+                        recalcularCamposCalculados(window.camposDetalle, 'detalle', indiceDetalle);
+                    });
+                }
+            });
+            
+            // Recalcular campos calculados inicialmente usando el índice local capturado
+            recalcularCamposCalculados(window.camposDetalle, 'detalle', indiceDetalle);
+            
+            contadorDetalle++;
+            feather.replace();
+        }
+        
+        function eliminarDetalle(index) {
+            const elemento = document.getElementById(`detalle-${index}`);
+            if (elemento) {
+                elemento.remove();
+            }
+        }
+        
+        // Función para validar todos los campos antes de enviar
+        function validarFormulario() {
+            let errores = [];
+            
+            // Validar campos maestro
+            formulario.campos_maestro.forEach(campo => {
+                const input = document.getElementById(`maestro-${campo.idcampo}`);
+                if (input) {
+                    const valor = input.value;
+                    
+                    // Validar requerido
+                    if (campo.requerido && (!valor || valor.trim() === '')) {
+                        errores.push(`${campo.etiqueta} es requerido`);
+                        input.classList.add('is-invalid');
+                    } else {
+                        input.classList.remove('is-invalid');
+                    }
+                    
+                    // Validar tipo de dato
+                    if (valor && valor.trim() !== '') {
+                        let opciones = null;
+                        if (campo.tipo_campo === 'select' && campo.opciones) {
+                            try {
+                                opciones = JSON.parse(campo.opciones);
+                            } catch (e) {
+                                // Ignorar error de parse
+                            }
+                        }
+                        const validacion = validarTipoDato(valor, campo.tipo_campo, opciones);
+                        if (!validacion.valido) {
+                            errores.push(`${campo.etiqueta}: ${validacion.mensaje}`);
+                            input.classList.add('is-invalid');
+                        } else {
+                            input.classList.remove('is-invalid');
+                        }
+                    }
+                }
+            });
+            
+            // Validar campos detalle
+            const detallesContainer = document.getElementById('detallesContainer');
+            const detalleItems = detallesContainer.querySelectorAll('.detalle-item');
+            
+            detalleItems.forEach((detalleDiv, detalleIndex) => {
+                const detalleId = detalleDiv.id;
+                const match = detalleId.match(/^detalle-(\d+)$/);
+                if (match) {
+                    const indice = parseInt(match[1]);
+                    formulario.campos_detalle.forEach(campo => {
+                        const input = document.getElementById(`detalle-${indice}-${campo.idcampo}`);
+                        if (input) {
+                            const valor = input.value;
+                            
+                            // Validar requerido
+                            if (campo.requerido && (!valor || valor.trim() === '')) {
+                                errores.push(`Detalle ${detalleIndex + 1} - ${campo.etiqueta} es requerido`);
+                                input.classList.add('is-invalid');
+                            } else {
+                                input.classList.remove('is-invalid');
+                            }
+                            
+                            // Validar tipo de dato
+                            if (valor && valor.trim() !== '') {
+                                let opciones = null;
+                                if (campo.tipo_campo === 'select' && campo.opciones) {
+                                    try {
+                                        opciones = JSON.parse(campo.opciones);
+                                    } catch (e) {
+                                        // Ignorar error de parse
+                                    }
+                                }
+                                const validacion = validarTipoDato(valor, campo.tipo_campo, opciones);
+                                if (!validacion.valido) {
+                                    errores.push(`Detalle ${detalleIndex + 1} - ${campo.etiqueta}: ${validacion.mensaje}`);
+                                    input.classList.add('is-invalid');
+                                } else {
+                                    input.classList.remove('is-invalid');
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+            
+            return errores;
+        }
+        
+        document.getElementById('formularioLlenar').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!formulario) {
+                alert('Formulario no cargado');
+                return;
+            }
+            
+            // Validar formulario antes de enviar
+            const errores = validarFormulario();
+            if (errores.length > 0) {
+                alert('Por favor corrija los siguientes errores:\n\n' + errores.join('\n'));
+                return;
+            }
+            
+            try {
+                // Recopilar datos maestro
+                const datosMaestro = {};
+                formulario.campos_maestro.forEach(campo => {
+                    const input = document.getElementById(`maestro-${campo.idcampo}`);
+                    if (input) {
+                        const valor = input.value;
+                        // Los campos calculados siempre se limpian y se envían si tienen valor
+                        if (campo.tipo_campo === 'calculado' && valor && valor.trim() !== '') {
+                            datosMaestro[campo.idcampo] = limpiarNumero(input.value);
+                        } else if (valor && valor.trim() !== '') {
+                            // Limpiar formato de miles antes de enviar si es campo numérico o calculado
+                            if (campo.tipo_campo === 'numero' || campo.tipo_campo === 'calculado') {
+                                datosMaestro[campo.idcampo] = limpiarNumero(input.value);
+                            } else {
+                                datosMaestro[campo.idcampo] = input.value;
+                            }
+                        }
+                        // Si el campo está vacío, no se agrega al objeto datos
+                    }
+                });
+                
+                // Recopilar registros detalle
+                // Buscar todos los elementos detalle que existen en el DOM
+                const registrosDetalle = [];
+                const detallesContainer = document.getElementById('detallesContainer');
+                const detalleItems = detallesContainer.querySelectorAll('.detalle-item');
+                
+                detalleItems.forEach(detalleDiv => {
+                    // Extraer el índice del ID del elemento (ej: "detalle-0" -> 0)
+                    const detalleId = detalleDiv.id;
+                    const match = detalleId.match(/^detalle-(\d+)$/);
+                    if (match) {
+                        const indice = parseInt(match[1]);
+                        const datos = {};
+                        let tieneErrores = false;
+                        
+                        formulario.campos_detalle.forEach(campo => {
+                            const input = document.getElementById(`detalle-${indice}-${campo.idcampo}`);
+                            if (input) {
+                                // Validar que el valor sea del tipo correcto antes de guardar
+                                const valor = input.value;
+                                
+                                // Los campos calculados siempre se limpian y se envían si tienen valor
+                                if (campo.tipo_campo === 'calculado' && valor && valor.trim() !== '') {
+                                    datos[campo.idcampo] = limpiarNumero(input.value);
+                                } else if (valor && valor.trim() !== '') {
+                                    let opciones = null;
+                                    if (campo.tipo_campo === 'select' && campo.opciones) {
+                                        try {
+                                            opciones = JSON.parse(campo.opciones);
+                                        } catch (e) {}
+                                    }
+                                    const validacion = validarTipoDato(valor, campo.tipo_campo, opciones);
+                                    if (!validacion.valido) {
+                                        // Marcar que hay errores, pero continuar validando todos los campos
+                                        tieneErrores = true;
+                                        input.classList.add('is-invalid');
+                                        input.setAttribute('title', validacion.mensaje);
+                                    } else {
+                                        // Limpiar formato de miles antes de guardar si es campo numérico o calculado
+                                        if (campo.tipo_campo === 'numero' || campo.tipo_campo === 'calculado') {
+                                            datos[campo.idcampo] = limpiarNumero(input.value);
+                                        } else {
+                                            datos[campo.idcampo] = input.value;
+                                        }
+                                    }
+                                } else if (campo.requerido) {
+                                    // Si es requerido y está vacío, marcar error
+                                    tieneErrores = true;
+                                    input.classList.add('is-invalid');
+                                } else {
+                                    // Si no es requerido y está vacío, no agregar al objeto datos
+                                }
+                            }
+                        });
+                        
+                        // Solo agregar si hay al menos un dato y no hay errores
+                        if (!tieneErrores && Object.keys(datos).length > 0) {
+                            registrosDetalle.push({ datos });
+                        }
+                    }
+                });
+                
+                // Enviar datos (PUT para actualizar)
+                const urlParams = new URLSearchParams(window.location.search);
+                const idregistro = urlParams.get('id');
+                
+                const response = await fetchWithCacheBusting(`../api/registro/${idregistro}`, {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({
+                        datos_maestro: datosMaestro,
+                        registros_detalle: registrosDetalle
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Registro actualizado exitosamente');
+                    window.location.href = `formularios-dashboard.html?id=${formulario.idformulario}`;
+                } else {
+                    alert('Error al actualizar: ' + (data.error || 'Error desconocido'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al guardar el registro');
+            }
+        });
+        
+        document.addEventListener('DOMContentLoaded', inicializarApp);
+    </script>
+</body>
+</html>
+

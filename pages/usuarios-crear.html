@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>FormBuilder - Crear Usuario</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+    
+    <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
+    <link href="../assets/css/cassie.css" rel="stylesheet">
+    
+    <style>
+        body {
+            display: none;
+        }
+        body.content-visible {
+            display: block;
+        }
+    </style>
+    
+    <script src="../assets/js/token-validation.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <!-- El sidebar se carga dinámicamente -->
+    </div>
+    
+    <div class="content content-page">
+        <div class="header">
+            <div class="header-right">
+                <div class="dropdown dropdown-loggeduser">
+                    <a href="" class="dropdown-link" data-toggle="dropdown">
+                        <div class="avatar avatar-sm">
+                            <span class="avatar-initial rounded-circle bg-primary nombre-usuario-initial">U</span>
+                        </div>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <div class="dropdown-menu-header">
+                            <h6 class="nombre-usuario">Usuario</h6>
+                        </div>
+                        <div class="dropdown-menu-body">
+                            <a onclick="cerrarSesion()" class="dropdown-item"><i data-feather="log-out"></i> Cerrar Sesión</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-header">
+            <div>
+                <h4 class="content-title" id="pageTitle">Crear Nuevo Usuario</h4>
+            </div>
+        </div>
+        
+        <div class="content-body">
+            <div class="card">
+                <div class="card-body">
+                    <form id="usuarioForm">
+                        <div class="form-group">
+                            <label>Usuario (Owner) *</label>
+                            <input type="text" id="owner" class="form-control" required>
+                            <small class="form-text text-muted">Nombre de usuario único para iniciar sesión</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Contraseña <span id="passwordRequired">*</span></label>
+                            <input type="password" id="clave" class="form-control">
+                            <small class="form-text text-muted" id="passwordHelp">Contraseña para iniciar sesión</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Cliente *</label>
+                            <select id="idcliente" class="form-control" required>
+                                <option value="">Seleccione un cliente</option>
+                            </select>
+                            <small class="form-text text-muted">Cliente al que pertenece este usuario</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Nombre Completo</label>
+                            <input type="text" id="NombreUsuario" class="form-control">
+                            <small class="form-text text-muted">Nombre completo del usuario</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Rol *</label>
+                            <select id="IdRole" class="form-control" required>
+                                <option value="2" selected>Usuario</option>
+                                <option value="1">Administrador</option>
+                            </select>
+                            <small class="form-text text-muted">Rol del usuario en el sistema</small>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Límite Campos Maestro *</label>
+                                    <input type="number" id="max_campos_maestro" class="form-control" value="10" min="1" required>
+                                    <small class="form-text text-muted">Máximo número de campos maestro permitidos</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Límite Campos Detalle *</label>
+                                    <input type="number" id="max_campos_detalle" class="form-control" value="20" min="1" required>
+                                    <small class="form-text text-muted">Máximo número de campos detalle permitidos</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="activo" checked> Usuario Activo
+                            </label>
+                            <small class="form-text text-muted d-block">Los usuarios inactivos no pueden iniciar sesión</small>
+                        </div>
+                        
+                        <hr>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i data-feather="save"></i> Guardar Usuario
+                        </button>
+                        <a href="usuarios-listar.html" class="btn btn-secondary">Cancelar</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../lib/jquery/jquery.min.js"></script>
+    <script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="../lib/feather-icons/feather.min.js"></script>
+    <script src="../assets/js/fetch-utils.js"></script>
+    <script src="../assets/js/load-sidebar.js"></script>
+    <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+    
+    <script>
+        let esEdicion = false;
+        let idUsuario = null;
+        
+        async function inicializarApp() {
+            try {
+                const tokenValido = await validarToken();
+                if (!tokenValido) {
+                    return;
+                }
+                
+                document.body.classList.add('content-visible');
+                actualizarInfoUsuario();
+                
+                await cargarClientes();
+                
+                const urlParams = new URLSearchParams(window.location.search);
+                idUsuario = urlParams.get('id');
+                
+                if (idUsuario) {
+                    esEdicion = true;
+                    document.getElementById('pageTitle').textContent = 'Editar Usuario';
+                    document.getElementById('passwordRequired').style.display = 'none';
+                    document.getElementById('passwordHelp').textContent = 'Dejar en blanco para mantener la contraseña actual';
+                    await cargarUsuario(idUsuario);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                window.location.href = 'page-signin.html';
+            }
+        }
+        
+        async function cargarClientes() {
+            try {
+                const response = await fetchWithCacheBusting('../api/cliente', {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    const select = document.getElementById('idcliente');
+                    // Limpiar opciones excepto la primera
+                    while (select.options.length > 1) {
+                        select.remove(1);
+                    }
+                    
+                    data.data.forEach(cliente => {
+                        const option = document.createElement('option');
+                        option.value = cliente.idcliente;
+                        option.textContent = `${cliente.nombre} (${cliente.rutcliente})`;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error al cargar clientes:', error);
+            }
+        }
+        
+        function actualizarInfoUsuario() {
+            const nombre = localStorage.getItem('NombreUsuario') || localStorage.getItem('owner') || 'Usuario';
+            const inicial = nombre.charAt(0).toUpperCase();
+            document.querySelectorAll('.nombre-usuario').forEach(el => el.textContent = nombre);
+            document.querySelectorAll('.nombre-usuario-initial').forEach(el => el.textContent = inicial);
+        }
+        
+        async function cargarUsuario(id) {
+            try {
+                const response = await fetchWithCacheBusting(`../api/usuario/${id}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    const usuario = data.data;
+                    document.getElementById('owner').value = usuario.owner;
+                    document.getElementById('idcliente').value = usuario.idcliente || '';
+                    document.getElementById('NombreUsuario').value = usuario.NombreUsuario || '';
+                    document.getElementById('IdRole').value = usuario.IdRole;
+                    document.getElementById('max_campos_maestro').value = usuario.max_campos_maestro;
+                    document.getElementById('max_campos_detalle').value = usuario.max_campos_detalle;
+                    document.getElementById('activo').checked = usuario.activo == 1;
+                } else {
+                    alert('Error al cargar el usuario');
+                    window.location.href = 'usuarios-listar.html';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al cargar el usuario');
+            }
+        }
+        
+        document.getElementById('usuarioForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const owner = document.getElementById('owner').value;
+            const idcliente = parseInt(document.getElementById('idcliente').value);
+            const clave = document.getElementById('clave').value;
+            const NombreUsuario = document.getElementById('NombreUsuario').value;
+            const IdRole = parseInt(document.getElementById('IdRole').value);
+            const max_campos_maestro = parseInt(document.getElementById('max_campos_maestro').value);
+            const max_campos_detalle = parseInt(document.getElementById('max_campos_detalle').value);
+            const activo = document.getElementById('activo').checked ? 1 : 0;
+            
+            if (!owner) {
+                alert('El usuario (owner) es requerido');
+                return;
+            }
+            
+            if (!idcliente) {
+                alert('El cliente es requerido');
+                return;
+            }
+            
+            if (!esEdicion && !clave) {
+                alert('La contraseña es requerida');
+                return;
+            }
+            
+            try {
+                const usuarioData = {
+                    idcliente,
+                    owner,
+                    NombreUsuario,
+                    IdRole,
+                    max_campos_maestro,
+                    max_campos_detalle,
+                    activo
+                };
+                
+                if (esEdicion) {
+                    if (clave) {
+                        usuarioData.clave = clave;
+                    }
+                    
+                    const response = await fetchWithCacheBusting(`../api/usuario/${idUsuario}`, {
+                        method: 'PUT',
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify(usuarioData)
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        alert('Usuario actualizado exitosamente');
+                        window.location.href = 'usuarios-listar.html';
+                    } else {
+                        alert('Error al actualizar: ' + (data.error || 'Error desconocido'));
+                    }
+                } else {
+                    usuarioData.clave = clave;
+                    
+                    const response = await fetchWithCacheBusting('../api/usuario', {
+                        method: 'POST',
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify(usuarioData)
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        alert('Usuario creado exitosamente');
+                        window.location.href = 'usuarios-listar.html';
+                    } else {
+                        alert('Error al crear: ' + (data.error || 'Error desconocido'));
+                    }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al guardar el usuario');
+            }
+        });
+        
+        document.addEventListener('DOMContentLoaded', inicializarApp);
+    </script>
+</body>
+</html>
+

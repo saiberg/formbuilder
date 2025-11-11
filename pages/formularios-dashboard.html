@@ -7,155 +7,18 @@
     
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
-    <link rel="alternate icon" href="../assets/img/favicon.ico">
     
     <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
     <link href="../lib/chart.js/Chart.min.css" rel="stylesheet">
     <link href="../assets/css/cassie.css" rel="stylesheet">
-    
-    <style>
-        body {
-            display: none;
-        }
-        body.content-visible {
-            display: block;
-        }
-        
-        /* Estilos mejorados para el modal */
-        #modalRegistro .modal-content {
-            border: none;
-            border-radius: 12px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-            overflow: hidden;
-        }
-        
-        #modalRegistro .modal-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-bottom: none;
-            padding: 1.5rem;
-        }
-        
-        #modalRegistro .modal-header .modal-title {
-            font-weight: 600;
-            font-size: 1.25rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-        
-        #modalRegistro .modal-header .modal-title::before {
-            content: "📋";
-            font-size: 1.5rem;
-        }
-        
-        #modalRegistro .modal-header .close {
-            color: white;
-            opacity: 0.9;
-            text-shadow: none;
-            font-size: 1.5rem;
-            font-weight: 300;
-        }
-        
-        #modalRegistro .modal-header .close:hover {
-            opacity: 1;
-        }
-        
-        #modalRegistro .modal-body {
-            padding: 2rem;
-            max-height: 70vh;
-            overflow-y: auto;
-        }
-        
-        #modalRegistro .modal-body h6 {
-            color: #667eea;
-            font-weight: 600;
-            margin-bottom: 1rem;
-            padding-bottom: 0.5rem;
-            border-bottom: 2px solid #e9ecef;
-        }
-        
-        #modalRegistro .modal-body .table {
-            margin-bottom: 0;
-        }
-        
-        #modalRegistro .modal-body .table thead th {
-            background-color: #f8f9fa;
-            color: #495057;
-            font-weight: 600;
-            border-bottom: 2px solid #dee2e6;
-            text-transform: uppercase;
-            font-size: 0.75rem;
-            letter-spacing: 0.5px;
-        }
-        
-        #modalRegistro .modal-body .table tbody tr:hover {
-            background-color: #f8f9fa;
-        }
-        
-        #modalRegistro .modal-body .table tbody td {
-            vertical-align: middle;
-        }
-        
-        #modalRegistro .modal-footer {
-            border-top: 1px solid #e9ecef;
-            padding: 1rem 1.5rem;
-            background-color: #f8f9fa;
-        }
-        
-        #modalRegistro .modal-footer .btn {
-            border-radius: 6px;
-            padding: 0.5rem 1.5rem;
-            font-weight: 500;
-        }
-        
-        /* Estilos para información básica */
-        #modalRegistro .modal-body > div:first-child {
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-            padding: 1rem 1.5rem;
-            border-radius: 8px;
-            margin-bottom: 1.5rem;
-        }
-        
-        #modalRegistro .modal-body > div:first-child strong {
-            color: #495057;
-        }
-        
-        /* Scrollbar personalizado */
-        #modalRegistro .modal-body::-webkit-scrollbar {
-            width: 8px;
-        }
-        
-        #modalRegistro .modal-body::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 10px;
-        }
-        
-        #modalRegistro .modal-body::-webkit-scrollbar-thumb {
-            background: #667eea;
-            border-radius: 10px;
-        }
-        
-        #modalRegistro .modal-body::-webkit-scrollbar-thumb:hover {
-            background: #764ba2;
-        }
-    </style>
+    <link href="../assets/css/dashboard.css" rel="stylesheet">
     
     <script src="../assets/js/token-validation.js"></script>
 </head>
 <body>
     <div class="sidebar">
-        <div class="sidebar-header">
-            <div>
-                <a href="../index.html" class="sidebar-logo"><span>FormBuilder</span></a>
-            </div>
-        </div>
-        <div class="sidebar-body">
-            <ul class="nav nav-sidebar">
-                <li class="nav-item"><a href="../index.html" class="nav-link"><i data-feather="home"></i> Inicio</a></li>
-            </ul>
-        </div>
+        <!-- El sidebar se carga dinámicamente -->
     </div>
     
     <div class="content content-page">
@@ -186,34 +49,152 @@
         </div>
         
         <div class="content-body">
+            <!-- Tarjetas de estadísticas -->
             <div class="row mb-4">
-                <div class="col-md-4">
-                    <div class="card">
+                <div class="col-md-3">
+                    <div class="card card-stats">
                         <div class="card-body">
-                            <h5 class="card-title">Total Registros</h5>
-                            <h2 id="totalRegistros">0</h2>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title text-muted mb-1">Total Registros</h6>
+                                    <h2 class="mb-0" id="totalRegistros">0</h2>
+                                </div>
+                                <div class="text-primary" style="font-size: 2.5rem;">
+                                    <i data-feather="database"></i>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-8">
-                    <div class="card">
+                <div class="col-md-3">
+                    <div class="card card-stats">
                         <div class="card-body">
-                            <h5 class="card-title">Registros por Mes</h5>
-                            <canvas id="chartRegistros"></canvas>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title text-muted mb-1">Hoy</h6>
+                                    <h2 class="mb-0" id="registrosHoy">0</h2>
+                                </div>
+                                <div class="text-success" style="font-size: 2.5rem;">
+                                    <i data-feather="calendar"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card card-stats">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title text-muted mb-1">Esta Semana</h6>
+                                    <h2 class="mb-0" id="registrosSemana">0</h2>
+                                </div>
+                                <div class="text-info" style="font-size: 2.5rem;">
+                                    <i data-feather="trending-up"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card card-stats">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title text-muted mb-1">Este Mes</h6>
+                                    <h2 class="mb-0" id="registrosMes">0</h2>
+                                </div>
+                                <div class="text-warning" style="font-size: 2.5rem;">
+                                    <i data-feather="bar-chart-2"></i>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
             
+            <!-- Segunda fila de estadísticas -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="text-muted mb-2">Promedio Diario (30 días)</h6>
+                            <h3 id="promedioDiario">0</h3>
+                            <small class="text-muted">Registros por día en promedio</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="text-muted mb-2">Último Registro</h6>
+                            <h5 id="ultimaFecha">-</h5>
+                            <small class="text-muted">Fecha del último registro</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <a href="#" class="btn btn-primary btn-block" id="btnLlenarFormulario" style="display: none;">
+                                <i data-feather="edit-3"></i> Llenar Formulario
+                            </a>
+                            <a href="#" class="btn btn-secondary btn-block mt-2" id="btnEditarFormulario" style="display: none;">
+                                <i data-feather="settings"></i> Editar Formulario
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Gráficos -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Registros por Mes (Últimos 12 meses)</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="chartRegistrosMes" height="100"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Registros por Día (Últimos 30 días)</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="chartRegistrosDia" height="100"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tabla de registros con filtros -->
             <div class="card">
                 <div class="card-header">
-                    <h5>Registros Recientes</h5>
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h5 class="mb-0">Registros</h5>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <input type="text" id="buscarRegistro" class="form-control" placeholder="Buscar por ID o fecha...">
+                                <div class="input-group-append">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="exportarCSV()">
+                                        <i data-feather="download"></i> Exportar CSV
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-hover">
                             <thead>
-                                <tr>
+                                <tr id="tableHeader">
                                     <th>ID</th>
                                     <th>Fecha</th>
                                     <th>Acciones</th>
@@ -225,6 +206,16 @@
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div>
+                            <span class="text-muted">Mostrando <span id="mostrandoDesde">0</span> - <span id="mostrandoHasta">0</span> de <span id="totalMostrar">0</span> registros</span>
+                        </div>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary" id="btnAnterior" onclick="cambiarPagina(-1)" disabled>Anterior</button>
+                            <span class="mx-2">Página <span id="paginaActual">1</span> de <span id="totalPaginas">1</span></span>
+                            <button class="btn btn-sm btn-outline-primary" id="btnSiguiente" onclick="cambiarPagina(1)" disabled>Siguiente</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -260,10 +251,18 @@
     <script src="../lib/feather-icons/feather.min.js"></script>
     <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
     <script src="../lib/chart.js/Chart.min.js"></script>
+    <script src="../assets/js/fetch-utils.js"></script>
+    <script src="../assets/js/load-sidebar.js"></script>
     
     <script>
         let formulario = null;
-        let chartRegistros = null;
+        let chartRegistrosMes = null;
+        let chartRegistrosDia = null;
+        let todosLosRegistros = [];
+        let registrosFiltrados = [];
+        let paginaActual = 1;
+        const registrosPorPagina = 10;
+        let idformulario = null;
         
         async function inicializarApp() {
             try {
@@ -276,7 +275,7 @@
                 actualizarInfoUsuario();
                 
                 const urlParams = new URLSearchParams(window.location.search);
-                const idformulario = urlParams.get('id');
+                idformulario = urlParams.get('id');
                 
                 if (!idformulario) {
                     alert('ID de formulario no proporcionado');
@@ -287,6 +286,11 @@
                 await cargarFormulario(idformulario);
                 await cargarRegistros(idformulario);
                 await cargarEstadisticas(idformulario);
+                
+                // Agregar listener para búsqueda
+                document.getElementById('buscarRegistro').addEventListener('input', function() {
+                    filtrarRegistros();
+                });
             } catch (error) {
                 console.error('Error:', error);
                 window.location.href = 'page-signin.html';
@@ -302,7 +306,7 @@
         
         async function cargarFormulario(idformulario) {
             try {
-                const response = await fetch(`../api/formulario/${idformulario}`, {
+                const response = await fetchWithCacheBusting(`../api/formulario/${idformulario}`, {
                     headers: getAuthHeaders()
                 });
                 
@@ -311,6 +315,19 @@
                 if (data.success && data.data) {
                     formulario = data.data;
                     document.getElementById('formularioNombre').textContent = `Dashboard: ${formulario.nombre}`;
+                    
+                    // Actualizar enlaces de botones
+                    if (formulario.idformulario) {
+                        document.getElementById('btnLlenarFormulario').href = `formularios-llenar.html?id=${formulario.idformulario}`;
+                        document.getElementById('btnLlenarFormulario').style.display = 'block';
+                        // Mostrar botón "Editar Formulario" solo para administradores
+                        const idRole = parseInt(localStorage.getItem('IdRole') || '2');
+                        const isAdmin = idRole === 1;
+                        if (isAdmin) {
+                            document.getElementById('btnEditarFormulario').href = `formularios-editar.html?id=${formulario.idformulario}`;
+                            document.getElementById('btnEditarFormulario').style.display = 'block';
+                        }
+                    }
                 }
             } catch (error) {
                 console.error('Error:', error);
@@ -319,41 +336,352 @@
         
         async function cargarRegistros(idformulario) {
             try {
-                const response = await fetch(`../api/registro/${idformulario}`, {
+                const response = await fetchWithCacheBusting(`../api/registro/${idformulario}`, {
                     headers: getAuthHeaders()
                 });
                 
                 const data = await response.json();
-                console.log('Respuesta de cargarRegistros:', data);
                 
                 if (data.success && data.data) {
-                    const tbody = document.getElementById('registrosTable');
-                    tbody.innerHTML = '';
+                    todosLosRegistros = Array.isArray(data.data) ? data.data : [];
+                    registrosFiltrados = todosLosRegistros;
+                    paginaActual = 1;
+                    mostrarRegistros();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        function filtrarRegistros() {
+            const busqueda = document.getElementById('buscarRegistro').value.toLowerCase();
+            
+            if (!busqueda) {
+                registrosFiltrados = todosLosRegistros;
+            } else {
+                registrosFiltrados = todosLosRegistros.filter(registro => {
+                    const idStr = registro.idregistro.toString();
+                    const fecha = new Date(registro.fecha_registro).toLocaleString('es-ES');
+                    return idStr.includes(busqueda) || fecha.toLowerCase().includes(busqueda);
+                });
+            }
+            
+            paginaActual = 1;
+            mostrarRegistros();
+        }
+        
+        function mostrarRegistros() {
+            const tbody = document.getElementById('registrosTable');
+            tbody.innerHTML = '';
+            
+            if (registrosFiltrados.length === 0) {
+                const colspan = formulario && formulario.campos_maestro && formulario.campos_maestro.length > 0 
+                    ? 3 + Math.min(3, formulario.campos_maestro.length) 
+                    : 3;
+                tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center">No hay registros</td></tr>`;
+                actualizarPaginacion();
+                return;
+            }
+            
+            // Obtener campos maestro para mostrar (máximo 3 primeros)
+            const camposMaestro = formulario && formulario.campos_maestro 
+                ? formulario.campos_maestro.slice(0, 3) 
+                : [];
+            
+            // Actualizar encabezado de tabla
+            const header = document.getElementById('tableHeader');
+            let headerHTML = '<th>ID</th><th>Fecha</th>';
+            camposMaestro.forEach(campo => {
+                headerHTML += `<th>${campo.etiqueta}</th>`;
+            });
+            headerHTML += '<th>Acciones</th>';
+            header.innerHTML = headerHTML;
+            
+            // Calcular índices para paginación
+            const inicio = (paginaActual - 1) * registrosPorPagina;
+            const fin = inicio + registrosPorPagina;
+            const registrosPagina = registrosFiltrados.slice(inicio, fin);
+            
+            // Cargar datos completos de cada registro para mostrar campos maestro
+            registrosPagina.forEach(registro => {
+                cargarDatosRegistroParaTabla(registro, camposMaestro, tbody);
+            });
+            
+            actualizarPaginacion();
+        }
+        
+        async function cargarDatosRegistroParaTabla(registro, camposMaestro, tbody) {
+            try {
+                const response = await fetchWithCacheBusting(`../api/registro/detalle/${registro.idregistro}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    const registroCompleto = data.data;
+                    const tr = document.createElement('tr');
+                    const fecha = new Date(registro.fecha_registro).toLocaleString('es-ES');
                     
-                    // Asegurar que data.data es un array
-                    const registros = Array.isArray(data.data) ? data.data : [];
-                    
-                    if (registros.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="3" class="text-center">No hay registros</td></tr>';
-                        return;
+                    // Crear mapa de datos maestro
+                    const datosMap = new Map();
+                    if (registroCompleto.datos_maestro) {
+                        registroCompleto.datos_maestro.forEach(dato => {
+                            datosMap.set(dato.idcampo, dato);
+                        });
                     }
                     
-                    registros.forEach(registro => {
-                        const tr = document.createElement('tr');
-                        const fecha = new Date(registro.fecha_registro).toLocaleString('es-ES');
-                        tr.innerHTML = `
-                            <td>${registro.idregistro}</td>
-                            <td>${fecha}</td>
-                            <td>
-                                <button class="btn btn-sm btn-info" onclick="verRegistro(${registro.idregistro})">
-                                    <i data-feather="eye"></i> Ver
-                                </button>
-                                <button class="btn btn-sm btn-warning ml-2" onclick="editarRegistro(${registro.idregistro})">
-                                    <i data-feather="edit"></i> Editar
-                                </button>
-                            </td>
-                        `;
-                        tbody.appendChild(tr);
+                    let filaHTML = `<td>${registro.idregistro}</td>`;
+                    filaHTML += `<td>${fecha}</td>`;
+                    
+                    // Agregar columnas de campos maestro
+                    camposMaestro.forEach(campo => {
+                        const dato = datosMap.get(campo.idcampo);
+                        let valor = dato && dato.valor ? dato.valor : '-';
+                        
+                        // Formatear números
+                        if (campo.tipo_campo === 'numero' || campo.tipo_campo === 'calculado') {
+                            const num = parseFloat(valor);
+                            if (!isNaN(num)) {
+                                valor = num.toLocaleString('es-ES', {
+                                    minimumFractionDigits: 0,
+                                    maximumFractionDigits: 2
+                                });
+                            }
+                        }
+                        
+                        // Truncar valores largos
+                        if (valor.length > 30) {
+                            valor = valor.substring(0, 30) + '...';
+                        }
+                        
+                        filaHTML += `<td>${valor}</td>`;
+                    });
+                    
+                    // Obtener rol del usuario
+                    const idRole = parseInt(localStorage.getItem('IdRole') || '2');
+                    const idUser = parseInt(localStorage.getItem('iduser') || '0');
+                    const isAdmin = idRole === 1;
+                    const puedeEditar = isAdmin || registro.iduser == idUser;
+                    
+                    filaHTML += `
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="verRegistro(${registro.idregistro})">
+                                <i data-feather="eye"></i> Ver
+                            </button>
+                            ${puedeEditar ? `
+                            <button class="btn btn-sm btn-warning ml-2" onclick="editarRegistro(${registro.idregistro})">
+                                <i data-feather="edit"></i> Editar
+                            </button>
+                            ` : ''}
+                        </td>
+                    `;
+                    
+                    tr.innerHTML = filaHTML;
+                    tbody.appendChild(tr);
+                    feather.replace();
+                } else {
+                    // Si no se puede cargar, mostrar solo ID y fecha
+                    const tr = document.createElement('tr');
+                    const fecha = new Date(registro.fecha_registro).toLocaleString('es-ES');
+                    let filaHTML = `<td>${registro.idregistro}</td><td>${fecha}</td>`;
+                    camposMaestro.forEach(() => filaHTML += '<td>-</td>');
+                    // Obtener rol del usuario
+                    const idRole = parseInt(localStorage.getItem('IdRole') || '2');
+                    const idUser = parseInt(localStorage.getItem('iduser') || '0');
+                    const isAdmin = idRole === 1;
+                    const puedeEditar = isAdmin || registro.iduser == idUser;
+                    
+                    filaHTML += `
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="verRegistro(${registro.idregistro})">
+                                <i data-feather="eye"></i> Ver
+                            </button>
+                            ${puedeEditar ? `
+                            <button class="btn btn-sm btn-warning ml-2" onclick="editarRegistro(${registro.idregistro})">
+                                <i data-feather="edit"></i> Editar
+                            </button>
+                            ` : ''}
+                        </td>
+                    `;
+                    tr.innerHTML = filaHTML;
+                    tbody.appendChild(tr);
+                    feather.replace();
+                }
+            } catch (error) {
+                console.error('Error al cargar datos del registro:', error);
+                // Mostrar registro básico si falla
+                const tr = document.createElement('tr');
+                const fecha = new Date(registro.fecha_registro).toLocaleString('es-ES');
+                let filaHTML = `<td>${registro.idregistro}</td><td>${fecha}</td>`;
+                camposMaestro.forEach(() => filaHTML += '<td>-</td>');
+                filaHTML += `
+                    <td>
+                        <button class="btn btn-sm btn-info" onclick="verRegistro(${registro.idregistro})">
+                            <i data-feather="eye"></i> Ver
+                        </button>
+                    </td>
+                `;
+                tr.innerHTML = filaHTML;
+                tbody.appendChild(tr);
+                feather.replace();
+            }
+        }
+        
+        function actualizarPaginacion() {
+            const total = registrosFiltrados.length;
+            const totalPaginas = Math.ceil(total / registrosPorPagina);
+            const inicio = total > 0 ? (paginaActual - 1) * registrosPorPagina + 1 : 0;
+            const fin = Math.min(paginaActual * registrosPorPagina, total);
+            
+            document.getElementById('mostrandoDesde').textContent = inicio;
+            document.getElementById('mostrandoHasta').textContent = fin;
+            document.getElementById('totalMostrar').textContent = total;
+            document.getElementById('paginaActual').textContent = paginaActual;
+            document.getElementById('totalPaginas').textContent = totalPaginas;
+            
+            document.getElementById('btnAnterior').disabled = paginaActual <= 1;
+            document.getElementById('btnSiguiente').disabled = paginaActual >= totalPaginas;
+        }
+        
+        function cambiarPagina(direccion) {
+            const totalPaginas = Math.ceil(registrosFiltrados.length / registrosPorPagina);
+            const nuevaPagina = paginaActual + direccion;
+            
+            if (nuevaPagina >= 1 && nuevaPagina <= totalPaginas) {
+                paginaActual = nuevaPagina;
+                mostrarRegistros();
+                // Scroll al inicio de la tabla
+                document.getElementById('registrosTable').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+        
+        async function cargarEstadisticas(idformulario) {
+            try {
+                const response = await fetchWithCacheBusting(`../api/formulario/${idformulario}/estadisticas`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    const stats = data.data;
+                    
+                    // Actualizar tarjetas de estadísticas
+                    document.getElementById('totalRegistros').textContent = stats.total_registros || 0;
+                    document.getElementById('registrosHoy').textContent = stats.registros_hoy || 0;
+                    document.getElementById('registrosSemana').textContent = stats.registros_semana || 0;
+                    document.getElementById('registrosMes').textContent = stats.registros_mes || 0;
+                    document.getElementById('promedioDiario').textContent = stats.promedio_diario || 0;
+                    
+                    // Formatear última fecha
+                    if (stats.ultima_fecha) {
+                        const fecha = new Date(stats.ultima_fecha);
+                        document.getElementById('ultimaFecha').textContent = fecha.toLocaleString('es-ES', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        });
+                    } else {
+                        document.getElementById('ultimaFecha').textContent = 'N/A';
+                    }
+                    
+                    // Crear gráfico de registros por mes
+                    const ctxMes = document.getElementById('chartRegistrosMes').getContext('2d');
+                    const registrosPorMes = stats.registros_por_mes || [];
+                    
+                    const labelsMes = registrosPorMes.map(r => r.mes_nombre || r.mes);
+                    const valoresMes = registrosPorMes.map(r => parseInt(r.cantidad));
+                    
+                    if (chartRegistrosMes) {
+                        chartRegistrosMes.destroy();
+                    }
+                    
+                    chartRegistrosMes = new Chart(ctxMes, {
+                        type: 'bar',
+                        data: {
+                            labels: labelsMes,
+                            datasets: [{
+                                label: 'Registros',
+                                data: valoresMes,
+                                backgroundColor: 'rgba(102, 126, 234, 0.6)',
+                                borderColor: 'rgba(102, 126, 234, 1)',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                yAxes: [{
+                                    ticks: {
+                                        beginAtZero: true,
+                                        stepSize: 1
+                                    }
+                                }]
+                            },
+                            legend: {
+                                display: false
+                            }
+                        }
+                    });
+                    
+                    // Crear gráfico de registros por día
+                    const ctxDia = document.getElementById('chartRegistrosDia').getContext('2d');
+                    const registrosPorDia = stats.registros_por_dia || [];
+                    
+                    // Preparar datos para los últimos 30 días (llenar días sin registros con 0)
+                    const hoy = new Date();
+                    const dias = [];
+                    const valoresDia = [];
+                    
+                    for (let i = 29; i >= 0; i--) {
+                        const fecha = new Date(hoy);
+                        fecha.setDate(fecha.getDate() - i);
+                        const fechaStr = fecha.toISOString().split('T')[0];
+                        const diaStr = fecha.getDate().toString();
+                        
+                        dias.push(diaStr);
+                        
+                        const registroDia = registrosPorDia.find(r => r.dia === fechaStr);
+                        valoresDia.push(registroDia ? parseInt(registroDia.cantidad) : 0);
+                    }
+                    
+                    if (chartRegistrosDia) {
+                        chartRegistrosDia.destroy();
+                    }
+                    
+                    chartRegistrosDia = new Chart(ctxDia, {
+                        type: 'line',
+                        data: {
+                            labels: dias,
+                            datasets: [{
+                                label: 'Registros',
+                                data: valoresDia,
+                                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                                borderColor: 'rgba(40, 167, 69, 1)',
+                                borderWidth: 2,
+                                fill: true,
+                                tension: 0.4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                yAxes: [{
+                                    ticks: {
+                                        beginAtZero: true,
+                                        stepSize: 1
+                                    }
+                                }]
+                            },
+                            legend: {
+                                display: false
+                            }
+                        }
                     });
                     
                     feather.replace();
@@ -363,53 +691,72 @@
             }
         }
         
-        async function cargarEstadisticas(idformulario) {
-            try {
-                const response = await fetch(`../api/formulario/${idformulario}/estadisticas`, {
+        function exportarCSV() {
+            if (registrosFiltrados.length === 0) {
+                alert('No hay registros para exportar');
+                return;
+            }
+            
+            // Crear CSV
+            let csv = 'ID Registro,Fecha Registro';
+            
+            // Agregar encabezados de campos maestro
+            if (formulario && formulario.campos_maestro) {
+                formulario.campos_maestro.forEach(campo => {
+                    csv += `,"${campo.etiqueta}"`;
+                });
+            }
+            
+            csv += '\n';
+            
+            // Exportar solo los primeros 100 registros para evitar problemas de memoria
+            const registrosExportar = registrosFiltrados.slice(0, 100);
+            
+            // Función asíncrona para cargar y exportar
+            Promise.all(registrosExportar.map(registro => 
+                fetchWithCacheBusting(`../api/registro/detalle/${registro.idregistro}`, {
                     headers: getAuthHeaders()
+                }).then(res => res.json())
+            )).then(results => {
+                results.forEach((data, index) => {
+                    if (data.success && data.data) {
+                        const registro = data.data;
+                        const fecha = new Date(registro.fecha_registro).toLocaleString('es-ES');
+                        csv += `${registro.idregistro},"${fecha}"`;
+                        
+                        // Agregar datos maestro
+                        if (formulario && formulario.campos_maestro) {
+                            const datosMap = new Map();
+                            if (registro.datos_maestro) {
+                                registro.datos_maestro.forEach(dato => {
+                                    datosMap.set(dato.idcampo, dato.valor || '');
+                                });
+                            }
+                            
+                            formulario.campos_maestro.forEach(campo => {
+                                const valor = datosMap.get(campo.idcampo) || '';
+                                csv += `,"${valor.toString().replace(/"/g, '""')}"`;
+                            });
+                        }
+                        
+                        csv += '\n';
+                    }
                 });
                 
-                const data = await response.json();
-                
-                if (data.success && data.data) {
-                    document.getElementById('totalRegistros').textContent = data.data.total_registros || 0;
-                    
-                    // Crear gráfico
-                    const ctx = document.getElementById('chartRegistros').getContext('2d');
-                    const registrosPorMes = data.data.registros_por_mes || [];
-                    
-                    const labels = registrosPorMes.map(r => r.mes).reverse();
-                    const valores = registrosPorMes.map(r => r.cantidad).reverse();
-                    
-                    if (chartRegistros) {
-                        chartRegistros.destroy();
-                    }
-                    
-                    chartRegistros = new Chart(ctx, {
-                        type: 'bar',
-                        data: {
-                            labels: labels,
-                            datasets: [{
-                                label: 'Registros',
-                                data: valores,
-                                backgroundColor: 'rgba(102, 126, 234, 0.5)',
-                                borderColor: 'rgba(102, 126, 234, 1)',
-                                borderWidth: 1
-                            }]
-                        },
-                        options: {
-                            responsive: true,
-                            scales: {
-                                y: {
-                                    beginAtZero: true
-                                }
-                            }
-                        }
-                    });
-                }
-            } catch (error) {
-                console.error('Error:', error);
-            }
+                // Descargar archivo
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', `registros_${formulario.nombre}_${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }).catch(error => {
+                console.error('Error al exportar:', error);
+                alert('Error al exportar los datos');
+            });
         }
         
         async function verRegistro(idregistro) {
@@ -427,7 +774,7 @@
                 `;
                 
                 // Cargar datos del registro
-                const response = await fetch(`../api/registro/detalle/${idregistro}`, {
+                const response = await fetchWithCacheBusting(`../api/registro/detalle/${idregistro}`, {
                     headers: getAuthHeaders()
                 });
                 
@@ -599,8 +946,11 @@
         }
         
         function editarRegistro(idregistro) {
-            // Redirigir a la página de edición con el ID del registro
-            window.location.href = `formularios-editar-registro.html?id=${idregistro}`;
+            // Obtener idformulario de la URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const idformulario = urlParams.get('id');
+            // Redirigir a la página de llenar formulario en modo edición
+            window.location.href = `formularios-llenar.html?idformulario=${idformulario}&registro=${idregistro}`;
         }
         
         document.addEventListener('DOMContentLoaded', inicializarApp);
