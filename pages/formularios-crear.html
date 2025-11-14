@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>FormBuilder - Crear Formulario</title>
     
     <!-- Favicon -->
@@ -32,6 +35,7 @@
     </style>
     
     <script src="../assets/js/token-validation.js"></script>
+    <script src="../assets/js/auth-protection.js"></script>
 </head>
 <body>
     <div class="sidebar">
@@ -40,6 +44,11 @@
     
     <div class="content content-page">
         <div class="header">
+            <div class="header-left">
+                <a href="#" class="burger-menu" id="menuToggle">
+                    <i data-feather="menu"></i>
+                </a>
+            </div>
             <div class="header-right">
                 <div class="dropdown dropdown-loggeduser">
                     <a href="" class="dropdown-link" data-toggle="dropdown">
@@ -88,6 +97,14 @@
                             <small class="form-text text-muted">Define cómo se mostrarán los campos al llenar el formulario</small>
                         </div>
                         
+                        <div class="form-group" id="usuarioOwnerGroup" style="display: none;">
+                            <label>Usuario Dueño del Formulario *</label>
+                            <select id="iduser" class="form-control">
+                                <option value="">Seleccione un usuario...</option>
+                            </select>
+                            <small class="form-text text-muted">Seleccione el usuario que será dueño de este formulario</small>
+                        </div>
+                        
                         <hr>
                         
                         <h5>Campos Maestro</h5>
@@ -123,6 +140,7 @@
     <script src="../lib/feather-icons/feather.min.js"></script>
     <script src="../assets/js/fetch-utils.js"></script>
     <script src="../assets/js/load-sidebar.js"></script>
+    <script src="../assets/js/menu-toggle.js"></script>
     <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
     
     <script>
@@ -138,9 +156,12 @@
                     return;
                 }
                 
-                // Verificar que es administrador
+                // Verificar que es administrador o superuser
                 const idRole = parseInt(localStorage.getItem('IdRole') || '2');
-                if (idRole !== 1) {
+                const isAdmin = idRole === 1;
+                const isSuperuser = idRole === 3;
+                
+                if (!isAdmin && !isSuperuser) {
                     alert('No tiene permisos para crear formularios');
                     window.location.href = '../index.html';
                     return;
@@ -149,8 +170,19 @@
                 document.body.classList.add('content-visible');
                 actualizarInfoUsuario();
                 
-                maxCamposMaestro = parseInt(localStorage.getItem('max_campos_maestro')) || 10;
-                maxCamposDetalle = parseInt(localStorage.getItem('max_campos_detalle')) || 20;
+                // Si es superuser, mostrar campo para seleccionar usuario dueño
+                if (isSuperuser) {
+                    document.getElementById('usuarioOwnerGroup').style.display = 'block';
+                    document.getElementById('iduser').setAttribute('required', 'required');
+                    // Inicializar límites por defecto (se actualizarán cuando seleccione un usuario)
+                    maxCamposMaestro = 10;
+                    maxCamposDetalle = 20;
+                    await cargarUsuarios();
+                } else {
+                    // Para administradores, usar los límites del usuario autenticado
+                    maxCamposMaestro = parseInt(localStorage.getItem('max_campos_maestro')) || 10;
+                    maxCamposDetalle = parseInt(localStorage.getItem('max_campos_detalle')) || 20;
+                }
                 
                 document.getElementById('limiteMaestro').textContent = maxCamposMaestro;
                 document.getElementById('limiteDetalle').textContent = maxCamposDetalle;
@@ -165,6 +197,70 @@
             const inicial = nombre.charAt(0).toUpperCase();
             document.querySelectorAll('.nombre-usuario').forEach(el => el.textContent = nombre);
             document.querySelectorAll('.nombre-usuario-initial').forEach(el => el.textContent = inicial);
+        }
+        
+        async function cargarUsuarios() {
+            try {
+                // Primero cargar clientes para crear un mapa
+                let clientesMap = {};
+                try {
+                    const responseClientes = await fetchWithCacheBusting('../api/cliente', {
+                        headers: getAuthHeaders()
+                    });
+                    const dataClientes = await responseClientes.json();
+                    if (dataClientes.success && dataClientes.data) {
+                        dataClientes.data.forEach(cliente => {
+                            clientesMap[cliente.idcliente] = cliente.nombre;
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error al cargar clientes:', error);
+                }
+                
+                // Cargar usuarios
+                const response = await fetchWithCacheBusting('../api/usuario', {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    const select = document.getElementById('iduser');
+                    // Limpiar opciones excepto la primera
+                    while (select.options.length > 1) {
+                        select.remove(1);
+                    }
+                    
+                    // Filtrar usuarios: excluir superusers (IdRole = 3)
+                    const usuariosFiltrados = data.data.filter(usuario => usuario.IdRole != 3);
+                    
+                    usuariosFiltrados.forEach(usuario => {
+                        const option = document.createElement('option');
+                        option.value = usuario.iduser;
+                        const nombreDisplay = usuario.NombreUsuario || usuario.owner;
+                        const nombreCliente = clientesMap[usuario.idcliente] || 'N/A';
+                        // Formato: "nombre - cliente"
+                        option.textContent = `${nombreDisplay} - ${nombreCliente}`;
+                        option.setAttribute('data-max-maestro', usuario.max_campos_maestro || 10);
+                        option.setAttribute('data-max-detalle', usuario.max_campos_detalle || 20);
+                        select.appendChild(option);
+                    });
+                    
+                    // Agregar listener para actualizar límites cuando cambia el usuario
+                    // Usar onchange directamente para evitar duplicados
+                    select.onchange = function() {
+                        const selectedOption = this.options[this.selectedIndex];
+                        if (selectedOption && selectedOption.value) {
+                            maxCamposMaestro = parseInt(selectedOption.getAttribute('data-max-maestro')) || 10;
+                            maxCamposDetalle = parseInt(selectedOption.getAttribute('data-max-detalle')) || 20;
+                            document.getElementById('limiteMaestro').textContent = maxCamposMaestro;
+                            document.getElementById('limiteDetalle').textContent = maxCamposDetalle;
+                        }
+                    };
+                }
+            } catch (error) {
+                console.error('Error al cargar usuarios:', error);
+            }
         }
         
         function agregarCampoMaestro() {
@@ -466,16 +562,31 @@
             
             try {
                 const layout = document.getElementById('layout').value;
+                const idRole = parseInt(localStorage.getItem('IdRole') || '2');
+                const isSuperuser = idRole === 3;
+                
+                // Preparar datos del formulario
+                const formularioData = {
+                    nombre,
+                    descripcion,
+                    layout: layout || 'vertical'
+                };
+                
+                // Si es superuser, incluir el iduser seleccionado
+                if (isSuperuser) {
+                    const iduser = parseInt(document.getElementById('iduser').value);
+                    if (!iduser) {
+                        alert('Debe seleccionar un usuario dueño del formulario');
+                        return;
+                    }
+                    formularioData.iduser = iduser;
+                }
                 
                 // Crear formulario
                 const response = await fetchWithCacheBusting('../api/formulario', {
                     method: 'POST',
                     headers: getAuthHeaders(),
-                    body: JSON.stringify({
-                        nombre,
-                        descripcion,
-                        layout: layout || 'vertical'
-                    })
+                    body: JSON.stringify(formularioData)
                 });
                 
                 const data = await response.json();

@@ -147,7 +147,23 @@ class UsuarioController extends BaseController {
     
     private function getAll($user) {
         try {
-            $usuarios = $this->model->getAll();
+            // Si es administrador (IdRole = 1), solo mostrar usuarios de su mismo cliente
+            // Si es superuser (IdRole = 3), mostrar todos los usuarios
+            $idcliente = null;
+            if ($user['IdRole'] == 1) {
+                // Administrador: solo usuarios de su cliente
+                $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+                if (!$idcliente) {
+                    $this->sendError('No se puede determinar el cliente del usuario', 403);
+                    return;
+                }
+            } elseif ($user['IdRole'] != 3) {
+                // Usuario normal: no tiene acceso
+                $this->sendError('No tiene permisos para ver usuarios', 403);
+                return;
+            }
+            
+            $usuarios = $this->model->getAll($idcliente);
             $this->sendResponse(['success' => true, 'data' => $usuarios]);
         } catch (Exception $e) {
             $this->sendError('Error: ' . $e->getMessage(), 500);
@@ -157,11 +173,25 @@ class UsuarioController extends BaseController {
     private function getById($id, $user) {
         try {
             $usuario = $this->model->getById($id);
-            if ($usuario) {
-                $this->sendResponse(['success' => true, 'data' => $usuario]);
-            } else {
+            if (!$usuario) {
                 $this->sendError('Usuario no encontrado', 404);
+                return;
             }
+            
+            // Si es administrador (IdRole = 1), solo puede ver usuarios de su mismo cliente
+            if ($user['IdRole'] == 1) {
+                $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+                if (!$idcliente || $usuario['idcliente'] != $idcliente) {
+                    $this->sendError('No tiene permisos para ver este usuario', 403);
+                    return;
+                }
+            } elseif ($user['IdRole'] != 3) {
+                // Usuario normal: no tiene acceso
+                $this->sendError('No tiene permisos para ver usuarios', 403);
+                return;
+            }
+            
+            $this->sendResponse(['success' => true, 'data' => $usuario]);
         } catch (Exception $e) {
             $this->sendError('Error: ' . $e->getMessage(), 500);
         }
@@ -172,6 +202,30 @@ class UsuarioController extends BaseController {
         
         if (!$input || !isset($input['owner']) || !isset($input['clave'])) {
             $this->sendError('Owner y contraseña son requeridos', 400);
+            return;
+        }
+        
+        // Validar permisos según rol
+        if ($user['IdRole'] == 1) {
+            // Administrador: solo puede crear usuarios de su mismo cliente y con rol "usuario"
+            $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+            if (!$idcliente) {
+                $this->sendError('No se puede determinar el cliente del usuario', 403);
+                return;
+            }
+            
+            // Forzar el cliente del administrador
+            $input['idcliente'] = $idcliente;
+            
+            // Solo puede crear usuarios con rol "usuario" (IdRole = 2)
+            if (isset($input['IdRole']) && $input['IdRole'] != 2) {
+                $this->sendError('Solo puede crear usuarios con rol "Usuario"', 403);
+                return;
+            }
+            $input['IdRole'] = 2; // Forzar rol usuario
+        } elseif ($user['IdRole'] != 3) {
+            // Usuario normal: no tiene acceso
+            $this->sendError('No tiene permisos para crear usuarios', 403);
             return;
         }
         
@@ -191,6 +245,49 @@ class UsuarioController extends BaseController {
             return;
         }
         
+        // Obtener el usuario actual para validar permisos
+        $usuarioActual = $this->model->getById($id);
+        if (!$usuarioActual) {
+            $this->sendError('Usuario no encontrado', 404);
+            return;
+        }
+        
+        // Validar permisos según rol
+        if ($user['IdRole'] == 1) {
+            // Administrador: solo puede editar usuarios de su mismo cliente
+            $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+            if (!$idcliente || $usuarioActual['idcliente'] != $idcliente) {
+                $this->sendError('No tiene permisos para editar este usuario', 403);
+                return;
+            }
+            
+            // No puede cambiar el cliente
+            if (isset($input['idcliente']) && $input['idcliente'] != $idcliente) {
+                $this->sendError('No puede cambiar el cliente del usuario', 403);
+                return;
+            }
+            // Forzar el cliente del administrador
+            $input['idcliente'] = $idcliente;
+            
+            // Solo puede asignar rol "usuario" (IdRole = 2)
+            if (isset($input['IdRole']) && $input['IdRole'] != 2) {
+                $this->sendError('Solo puede asignar rol "Usuario"', 403);
+                return;
+            }
+            // Si no se especifica, mantener el rol actual (pero debe ser usuario)
+            if (!isset($input['IdRole'])) {
+                $input['IdRole'] = $usuarioActual['IdRole'];
+            }
+            if ($input['IdRole'] != 2) {
+                $this->sendError('Solo puede asignar rol "Usuario"', 403);
+                return;
+            }
+        } elseif ($user['IdRole'] != 3) {
+            // Usuario normal: no tiene acceso
+            $this->sendError('No tiene permisos para editar usuarios', 403);
+            return;
+        }
+        
         try {
             $usuario = $this->model->update($id, $input);
             $this->sendResponse(['success' => true, 'data' => $usuario]);
@@ -201,6 +298,27 @@ class UsuarioController extends BaseController {
     
     private function delete($id, $user) {
         try {
+            // Obtener el usuario para validar permisos
+            $usuarioActual = $this->model->getById($id);
+            if (!$usuarioActual) {
+                $this->sendError('Usuario no encontrado', 404);
+                return;
+            }
+            
+            // Validar permisos según rol
+            if ($user['IdRole'] == 1) {
+                // Administrador: solo puede desactivar usuarios de su mismo cliente
+                $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+                if (!$idcliente || $usuarioActual['idcliente'] != $idcliente) {
+                    $this->sendError('No tiene permisos para desactivar este usuario', 403);
+                    return;
+                }
+            } elseif ($user['IdRole'] != 3) {
+                // Usuario normal: no tiene acceso
+                $this->sendError('No tiene permisos para desactivar usuarios', 403);
+                return;
+            }
+            
             $this->model->delete($id);
             $this->sendResponse(['success' => true, 'mensaje' => 'Usuario desactivado']);
         } catch (Exception $e) {

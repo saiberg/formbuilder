@@ -145,8 +145,9 @@ CREATE TABLE IF NOT EXISTS datos_detalle (
 
 -- Insertar roles por defecto
 INSERT INTO roles (IdRole, NombreRole, Descripcion) VALUES
-(1, 'Administrador', 'Acceso completo al sistema'),
-(2, 'Usuario', 'Usuario estándar con permisos limitados');
+(1, 'Administrador', 'Administrador con acceso a formularios y usuarios de su cliente'),
+(2, 'Usuario', 'Usuario estándar con permisos limitados'),
+(3, 'Superuser', 'Usuario con acceso completo al sistema');
 
 -- Insertar cliente por defecto
 INSERT INTO clientes (rutcliente, nombre, telefono, direccion) VALUES

@@ -168,15 +168,22 @@ async function validarToken() {
 }
 
 function cerrarSesion() {
+    // Limpiar todos los datos de sesión
     localStorage.removeItem('token');
     localStorage.removeItem('iduser');
+    localStorage.removeItem('idcliente');
     localStorage.removeItem('owner');
     localStorage.removeItem('NombreUsuario');
     localStorage.removeItem('IdRole');
     localStorage.removeItem('max_campos_maestro');
     localStorage.removeItem('max_campos_detalle');
+    
+    // Reemplazar la entrada actual del historial para evitar que el botón "atrás" funcione
     const loginPath = window.location.pathname.includes('/pages/') ? 'page-signin.html' : 'pages/page-signin.html';
-    window.location.href = loginPath;
+    
+    // Usar replace en lugar de href para no agregar entrada al historial
+    // Esto previene que el usuario pueda volver atrás después del logout
+    window.location.replace(loginPath);
 }
 
 function getAuthHeaders() {

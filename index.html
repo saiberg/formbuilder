@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>FormBuilder - Dashboard</title>
     
     <!-- Favicon -->
@@ -22,6 +25,7 @@
     </style>
     
     <script src="assets/js/token-validation.js"></script>
+    <script src="assets/js/auth-protection.js"></script>
 </head>
 <body>
     <div class="sidebar">
@@ -30,6 +34,11 @@
     
     <div class="content content-page">
         <div class="header">
+            <div class="header-left">
+                <a href="#" class="burger-menu" id="menuToggle">
+                    <i data-feather="menu"></i>
+                </a>
+            </div>
             <div class="header-right">
                 <div class="dropdown dropdown-loggeduser">
                     <a href="" class="dropdown-link" data-toggle="dropdown">
@@ -92,6 +101,7 @@
     <script src="assets/js/fetch-utils.js"></script>
     <script src="assets/js/cassie.js"></script>
     <script src="assets/js/load-sidebar.js"></script>
+    <script src="assets/js/menu-toggle.js"></script>
     
     <script>
         async function inicializarApp() {
@@ -142,16 +152,18 @@
         function ocultarBotonesSegunRol() {
             const idRole = parseInt(localStorage.getItem('IdRole') || '2');
             const isAdmin = idRole === 1;
+            const isSuperuser = idRole === 3;
+            const puedeCrearFormulario = isAdmin || isSuperuser;
             
             // Ocultar botón "Crear Formulario" en el header
             const btnCrearContainer = document.getElementById('btnCrearFormularioContainer');
-            if (btnCrearContainer && !isAdmin) {
+            if (btnCrearContainer && !puedeCrearFormulario) {
                 btnCrearContainer.style.display = 'none';
             }
             
             // Ocultar botón "Crear Formulario" en el empty state
             const btnCrearEmptyContainer = document.getElementById('btnCrearFormularioEmptyContainer');
-            if (btnCrearEmptyContainer && !isAdmin) {
+            if (btnCrearEmptyContainer && !puedeCrearFormulario) {
                 btnCrearEmptyContainer.style.display = 'none';
             }
         }
@@ -172,13 +184,15 @@
                     
                     const idRole = parseInt(localStorage.getItem('IdRole') || '2');
                     const isAdmin = idRole === 1;
+                    const isSuperuser = idRole === 3;
+                    const puedeEditarFormulario = isAdmin || isSuperuser;
                     
                     data.data.forEach(formulario => {
                         const card = document.createElement('div');
                         card.className = 'col-md-4 mb-4';
                         
-                        // Botón Editar solo para administradores
-                        const btnEditar = isAdmin ? `
+                        // Botón Editar solo para administradores y superusers
+                        const btnEditar = puedeEditarFormulario ? `
                             <a href="pages/formularios-editar.html?id=${formulario.idformulario}" class="btn btn-sm btn-secondary">
                                 <i data-feather="settings"></i> Editar
                             </a>

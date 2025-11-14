@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>FormBuilder - Gestión de Usuarios</title>
     
     <!-- Favicon -->
@@ -11,6 +14,7 @@
     <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
     <link href="../assets/css/cassie.css" rel="stylesheet">
+    <link href="../assets/css/tables.css" rel="stylesheet">
     
     <style>
         body {
@@ -22,6 +26,7 @@
     </style>
     
     <script src="../assets/js/token-validation.js"></script>
+    <script src="../assets/js/auth-protection.js"></script>
 </head>
 <body>
     <div class="sidebar">
@@ -30,6 +35,11 @@
     
     <div class="content content-page">
         <div class="header">
+            <div class="header-left">
+                <a href="#" class="burger-menu" id="menuToggle">
+                    <i data-feather="menu"></i>
+                </a>
+            </div>
             <div class="header-right">
                 <div class="dropdown dropdown-loggeduser">
                     <a href="" class="dropdown-link" data-toggle="dropdown">
@@ -109,6 +119,7 @@
     <script src="../lib/feather-icons/feather.min.js"></script>
     <script src="../assets/js/fetch-utils.js"></script>
     <script src="../assets/js/load-sidebar.js"></script>
+    <script src="../assets/js/menu-toggle.js"></script>
     <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
     
     <script>
@@ -158,7 +169,13 @@
         
         async function cargarUsuarios() {
             try {
-                await cargarClientes();
+                const idRole = parseInt(localStorage.getItem('IdRole') || '2');
+                const isSuperuser = idRole === 3;
+                
+                // Solo cargar clientes si es superuser (para mostrar nombres)
+                if (isSuperuser) {
+                    await cargarClientes();
+                }
                 
                 const response = await fetchWithCacheBusting('../api/usuario', {
                     headers: getAuthHeaders()
@@ -175,7 +192,12 @@
                     
                     data.data.forEach(usuario => {
                         const tr = document.createElement('tr');
-                        const rolNombre = usuario.IdRole == 1 ? 'Administrador' : 'Usuario';
+                        let rolNombre = 'Usuario';
+                        if (usuario.IdRole == 1) {
+                            rolNombre = 'Administrador';
+                        } else if (usuario.IdRole == 3) {
+                            rolNombre = 'Superuser';
+                        }
                         const estadoBadge = usuario.activo == 1 
                             ? '<span class="badge badge-success">Activo</span>' 
                             : '<span class="badge badge-secondary">Inactivo</span>';
@@ -199,18 +221,26 @@
                             <td>${estadoBadge}</td>
                             <td>${fechaFormateada}</td>
                             <td>
-                                <a href="usuarios-editar.html?id=${usuario.iduser}" class="btn btn-sm btn-primary">
-                                    <i data-feather="edit-2"></i> Editar
-                                </a>
-                                ${usuario.activo == 1 ? `
-                                    <button onclick="desactivarUsuario(${usuario.iduser}, '${usuario.owner}')" class="btn btn-sm btn-danger">
-                                        <i data-feather="trash-2"></i> Desactivar
-                                    </button>
-                                ` : `
-                                    <button onclick="activarUsuario(${usuario.iduser}, '${usuario.owner}')" class="btn btn-sm btn-success">
-                                        <i data-feather="check"></i> Activar
-                                    </button>
-                                `}
+                                <div class="action-buttons">
+                                    <a href="usuarios-editar.html?id=${usuario.iduser}" 
+                                       class="btn-action btn-edit" 
+                                       title="Editar usuario">
+                                        <i data-feather="edit-2"></i>
+                                    </a>
+                                    ${usuario.activo == 1 ? `
+                                        <button onclick="desactivarUsuario(${usuario.iduser}, '${usuario.owner}')" 
+                                                class="btn-action btn-delete" 
+                                                title="Desactivar usuario">
+                                            <i data-feather="trash-2"></i>
+                                        </button>
+                                    ` : `
+                                        <button onclick="activarUsuario(${usuario.iduser}, '${usuario.owner}')" 
+                                                class="btn-action btn-activate" 
+                                                title="Activar usuario">
+                                            <i data-feather="check"></i>
+                                        </button>
+                                    `}
+                                </div>
                             </td>
                         `;
                         tbody.appendChild(tr);

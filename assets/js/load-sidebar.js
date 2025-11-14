@@ -26,6 +26,8 @@ async function loadSidebar() {
             // Obtener el rol del usuario
             const idRole = parseInt(localStorage.getItem('IdRole') || '2');
             const isAdmin = idRole === 1;
+            const isSuperuser = idRole === 3;
+            const tieneAccesoAdmin = isAdmin || isSuperuser;
             
             // Ocultar elementos según el rol
             const setLink = (id, href) => {
@@ -42,10 +44,13 @@ async function loadSidebar() {
             };
             
             // Ocultar opciones que no son para usuarios normales
-            if (!isAdmin) {
+            if (!tieneAccesoAdmin) {
                 hideElement('nav-link-formularios'); // Crear formulario
                 hideElement('nav-link-clientes'); // Clientes
                 hideElement('nav-link-usuarios'); // Usuarios
+            } else if (isAdmin) {
+                // Administrador: ocultar clientes
+                hideElement('nav-link-clientes');
             }
             
             if (isIndexPage) {
@@ -54,18 +59,22 @@ async function loadSidebar() {
                 const headline = document.getElementById('sidebar-logo-headline');
                 if (headline) headline.style.display = 'block';
                 setLink('nav-link-index', 'index.html');
-                if (isAdmin) {
+                if (tieneAccesoAdmin) {
                     setLink('nav-link-formularios', 'pages/formularios-crear.html');
-                    setLink('nav-link-clientes', 'pages/clientes-listar.html');
+                    if (isSuperuser) {
+                        setLink('nav-link-clientes', 'pages/clientes-listar.html');
+                    }
                     setLink('nav-link-usuarios', 'pages/usuarios-listar.html');
                 }
             } else {
                 // Estamos en una página dentro de pages/
                 setLink('sidebar-logo-link', '../index.html');
                 setLink('nav-link-index', '../index.html');
-                if (isAdmin) {
+                if (tieneAccesoAdmin) {
                     setLink('nav-link-formularios', 'formularios-crear.html');
-                    setLink('nav-link-clientes', 'clientes-listar.html');
+                    if (isSuperuser) {
+                        setLink('nav-link-clientes', 'clientes-listar.html');
+                    }
                     setLink('nav-link-usuarios', 'usuarios-listar.html');
                 }
             }

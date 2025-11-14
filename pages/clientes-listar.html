@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>FormBuilder - Gestión de Clientes</title>
     
     <!-- Favicon -->
@@ -11,6 +14,7 @@
     <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
     <link href="../assets/css/cassie.css" rel="stylesheet">
+    <link href="../assets/css/tables.css" rel="stylesheet">
     
     <style>
         body {
@@ -22,6 +26,7 @@
     </style>
     
     <script src="../assets/js/token-validation.js"></script>
+    <script src="../assets/js/auth-protection.js"></script>
 </head>
 <body>
     <div class="sidebar">
@@ -30,6 +35,11 @@
     
     <div class="content content-page">
         <div class="header">
+            <div class="header-left">
+                <a href="#" class="burger-menu" id="menuToggle">
+                    <i data-feather="menu"></i>
+                </a>
+            </div>
             <div class="header-right">
                 <div class="dropdown dropdown-loggeduser">
                     <a href="" class="dropdown-link" data-toggle="dropdown">
@@ -93,6 +103,7 @@
     <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
     <script src="../assets/js/fetch-utils.js"></script>
     <script src="../assets/js/load-sidebar.js"></script>
+    <script src="../assets/js/menu-toggle.js"></script>
     
     <script>
         async function inicializarApp() {
@@ -144,12 +155,18 @@
                             <td>${cliente.telefono || '-'}</td>
                             <td>${cliente.direccion || '-'}</td>
                             <td>
-                                <button class="btn btn-sm btn-info" onclick="editarCliente(${cliente.idcliente})">
-                                    <i data-feather="edit"></i> Editar
-                                </button>
-                                <button class="btn btn-sm btn-danger ml-2" onclick="eliminarCliente(${cliente.idcliente})">
-                                    <i data-feather="trash-2"></i> Eliminar
-                                </button>
+                                <div class="action-buttons">
+                                    <button onclick="editarCliente(${cliente.idcliente})" 
+                                            class="btn-action btn-edit" 
+                                            title="Editar cliente">
+                                        <i data-feather="edit"></i>
+                                    </button>
+                                    <button onclick="eliminarCliente(${cliente.idcliente})" 
+                                            class="btn-action btn-delete" 
+                                            title="Eliminar cliente">
+                                        <i data-feather="trash-2"></i>
+                                    </button>
+                                </div>
                             </td>
                         `;
                         tbody.appendChild(tr);

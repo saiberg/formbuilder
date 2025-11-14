@@ -74,11 +74,17 @@ class Usuario {
     
     /**
      * Obtener todos los usuarios
+     * @param int|null $idcliente Si se proporciona, filtra por cliente
      */
-    public function getAll() {
+    public function getAll($idcliente = null) {
         try {
-            $stmt = $this->db->prepare("SELECT iduser, idcliente, owner, NombreUsuario, IdRole, max_campos_maestro, max_campos_detalle, activo, fecha_creacion FROM usuarios ORDER BY fecha_creacion DESC");
-            $stmt->execute();
+            if ($idcliente !== null) {
+                $stmt = $this->db->prepare("SELECT iduser, idcliente, owner, NombreUsuario, IdRole, max_campos_maestro, max_campos_detalle, activo, fecha_creacion FROM usuarios WHERE idcliente = ? ORDER BY fecha_creacion DESC");
+                $stmt->execute([$idcliente]);
+            } else {
+                $stmt = $this->db->prepare("SELECT iduser, idcliente, owner, NombreUsuario, IdRole, max_campos_maestro, max_campos_detalle, activo, fecha_creacion FROM usuarios ORDER BY fecha_creacion DESC");
+                $stmt->execute();
+            }
             return $stmt->fetchAll();
         } catch (PDOException $e) {
             Logger::error('Error al obtener usuarios: ' . $e->getMessage());
@@ -237,13 +243,31 @@ class Usuario {
                 throw new Exception("Usuario no encontrado");
             }
             
-            // No permitir eliminar el último administrador activo
+            // No permitir eliminar el último administrador activo (solo si no hay superusers)
             if ($usuario['IdRole'] == 1 && $usuario['activo'] == 1) {
-                $stmt = $this->db->prepare("SELECT COUNT(*) as total FROM usuarios WHERE IdRole = 1 AND activo = 1");
+                // Verificar si hay superusers activos
+                $stmt = $this->db->prepare("SELECT COUNT(*) as total FROM usuarios WHERE IdRole = 3 AND activo = 1");
+                $stmt->execute();
+                $resultSuperuser = $stmt->fetch();
+                
+                // Si no hay superusers, verificar que no sea el último administrador
+                if ($resultSuperuser['total'] == 0) {
+                    $stmt = $this->db->prepare("SELECT COUNT(*) as total FROM usuarios WHERE IdRole = 1 AND activo = 1");
+                    $stmt->execute();
+                    $result = $stmt->fetch();
+                    if ($result['total'] <= 1) {
+                        throw new Exception("No se puede desactivar el último administrador activo");
+                    }
+                }
+            }
+            
+            // No permitir eliminar el último superuser activo
+            if ($usuario['IdRole'] == 3 && $usuario['activo'] == 1) {
+                $stmt = $this->db->prepare("SELECT COUNT(*) as total FROM usuarios WHERE IdRole = 3 AND activo = 1");
                 $stmt->execute();
                 $result = $stmt->fetch();
                 if ($result['total'] <= 1) {
-                    throw new Exception("No se puede desactivar el último administrador activo");
+                    throw new Exception("No se puede desactivar el último superuser activo");
                 }
             }
             

@@ -80,11 +80,14 @@ class RegistroController extends BaseController {
             return;
         }
         
-        // Verificar que el formulario pertenece al mismo cliente
-        $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
-        if ($idcliente && !$this->formularioModel->belongsToCliente($idformulario, $idcliente)) {
-            $this->sendError('Formulario no encontrado', 404);
-            return;
+        // Superuser puede ver todos los formularios
+        if ($user['IdRole'] != 3) {
+            // Verificar que el formulario pertenece al mismo cliente
+            $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+            if ($idcliente && !$this->formularioModel->belongsToCliente($idformulario, $idcliente)) {
+                $this->sendError('Formulario no encontrado', 404);
+                return;
+            }
         }
         
         try {
@@ -132,10 +135,13 @@ class RegistroController extends BaseController {
                 return;
             }
             
-            $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
-            if ($idcliente && !$this->formularioModel->belongsToCliente($registro['idformulario'], $idcliente)) {
-                $this->sendError('No autorizado', 403);
-                return;
+            // Superuser puede ver todos los registros
+            if ($user['IdRole'] != 3) {
+                $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+                if ($idcliente && !$this->formularioModel->belongsToCliente($registro['idformulario'], $idcliente)) {
+                    $this->sendError('No autorizado', 403);
+                    return;
+                }
             }
             
             // Los usuarios pueden ver todos los registros de su cliente
@@ -164,11 +170,14 @@ class RegistroController extends BaseController {
             return;
         }
         
-        // Verificar que el formulario pertenece al mismo cliente
-        $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
-        if ($idcliente && !$this->formularioModel->belongsToCliente($idformulario, $idcliente)) {
-            $this->sendError('Formulario no encontrado', 404);
-            return;
+        // Superuser puede ver todos los formularios
+        if ($user['IdRole'] != 3) {
+            // Verificar que el formulario pertenece al mismo cliente
+            $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+            if ($idcliente && !$this->formularioModel->belongsToCliente($idformulario, $idcliente)) {
+                $this->sendError('Formulario no encontrado', 404);
+                return;
+            }
         }
         
         $input = json_decode(file_get_contents('php://input'), true);
@@ -237,15 +246,18 @@ class RegistroController extends BaseController {
             return;
         }
         
-        $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
-        if ($idcliente && !$this->formularioModel->belongsToCliente($registro['idformulario'], $idcliente)) {
-            $this->sendError('No autorizado', 403);
-            return;
+        // Superuser puede editar todos los registros
+        if ($user['IdRole'] != 3) {
+            $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+            if ($idcliente && !$this->formularioModel->belongsToCliente($registro['idformulario'], $idcliente)) {
+                $this->sendError('No autorizado', 403);
+                return;
+            }
         }
         
-        // Si es usuario (no admin), verificar que el registro le pertenece
+        // Si es usuario (no admin ni superuser), verificar que el registro le pertenece
         $idRole = isset($user['IdRole']) ? $user['IdRole'] : 2;
-        if ($idRole != 1 && $registro['iduser'] != $user['iduser']) {
+        if ($idRole != 1 && $idRole != 3 && $registro['iduser'] != $user['iduser']) {
             $this->sendError('Solo puede editar sus propios registros', 403);
             return;
         }
@@ -304,11 +316,14 @@ class RegistroController extends BaseController {
             return;
         }
         
-        // Verificar que el formulario pertenece al mismo cliente
-        $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
-        if ($idcliente && !$this->formularioModel->belongsToCliente($idformulario, $idcliente)) {
-            $this->sendError('Formulario no encontrado', 404);
-            return;
+        // Superuser puede ver todos los formularios
+        if ($user['IdRole'] != 3) {
+            // Verificar que el formulario pertenece al mismo cliente
+            $idcliente = isset($user['idcliente']) ? $user['idcliente'] : null;
+            if ($idcliente && !$this->formularioModel->belongsToCliente($idformulario, $idcliente)) {
+                $this->sendError('Formulario no encontrado', 404);
+                return;
+            }
         }
         
         try {

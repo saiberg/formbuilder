@@ -127,3 +127,23 @@ body.content-visible {
     background: #764ba2;
 }
 
+/* Estilos para enlaces de registros asociados */
+.link-registro-asociado {
+    color: #007bff;
+    text-decoration: none;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.link-registro-asociado:hover {
+    color: #0056b3;
+    text-decoration: underline;
+}
+
+.link-registro-asociado i {
+    width: 14px;
+    height: 14px;
+    margin-right: 4px;
+    vertical-align: middle;
+}
+

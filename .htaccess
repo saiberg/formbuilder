@@ -1,5 +1,13 @@
 RewriteEngine On
-RewriteBase /sistema-formularios/
+RewriteBase /formbuilder/
+
+# Asegurar que Apache pase el header Authorization (necesario para mod_rewrite)
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# Headers de no-cache para páginas HTML protegidas
+# Nota: Requiere que el módulo mod_headers esté habilitado en Apache
+# Si no funciona, los meta tags en el HTML también previenen el cache
 
 # Redirigir a index.html si no es un archivo o directorio
 RewriteCond %{REQUEST_FILENAME} !-f

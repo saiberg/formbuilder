@@ -1,0 +1,379 @@
+/* Estilos mejorados para tablas y botones de acción */
+
+/* Contenedor de acciones en tablas */
+.table td .action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    min-width: fit-content;
+}
+
+/* Asegurar que los botones siempre sean visibles */
+.table td .action-buttons {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+.table td .btn-action {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+/* Botones de acción compactos - solo iconos */
+.table td .btn-action {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative;
+    z-index: 1;
+}
+
+.table td .btn-action i {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+}
+
+/* Colores específicos para cada acción */
+.table td .btn-action.btn-edit {
+    background-color: #e3f2fd;
+    color: #1976d2;
+    border-color: #bbdefb;
+}
+
+.table td .btn-action.btn-edit:hover {
+    background-color: #1976d2;
+    color: #fff;
+    border-color: #1976d2;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(25, 118, 210, 0.3);
+}
+
+.table td .btn-action.btn-delete {
+    background-color: #ffebee;
+    color: #d32f2f;
+    border-color: #ffcdd2;
+}
+
+.table td .btn-action.btn-delete:hover {
+    background-color: #d32f2f;
+    color: #fff;
+    border-color: #d32f2f;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(211, 47, 47, 0.3);
+}
+
+.table td .btn-action.btn-activate {
+    background-color: #e8f5e9;
+    color: #388e3c;
+    border-color: #c8e6c9;
+}
+
+.table td .btn-action.btn-activate:hover {
+    background-color: #388e3c;
+    color: #fff;
+    border-color: #388e3c;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(56, 142, 60, 0.3);
+}
+
+.table td .btn-action.btn-view {
+    background-color: #e1f5fe;
+    color: #0288d1;
+    border-color: #b3e5fc;
+}
+
+.table td .btn-action.btn-view:hover {
+    background-color: #0288d1;
+    color: #fff;
+    border-color: #0288d1;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(2, 136, 209, 0.3);
+}
+
+/* Mejoras generales para tablas */
+.table {
+    font-size: 0.875rem;
+}
+
+.table thead th {
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+    color: #637382;
+    border-bottom: 2px solid #e6e7ef;
+    padding: 12px 15px;
+}
+
+.table tbody td {
+    padding: 12px 15px;
+    vertical-align: middle;
+}
+
+.table tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+/* Columna de acciones - ancho fijo */
+.table th:last-child,
+.table td:last-child {
+    width: 120px;
+    text-align: center;
+}
+
+/* Badges mejorados */
+.table .badge {
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border-radius: 12px;
+}
+
+/* Responsive para móviles */
+@media (max-width: 768px) {
+    /* Ocultar algunas columnas menos importantes en móviles */
+    .table thead th:nth-child(1),
+    .table tbody td:nth-child(1) {
+        display: none; /* Ocultar ID */
+    }
+    
+    .table thead th:nth-child(6),
+    .table tbody td:nth-child(6),
+    .table thead th:nth-child(7),
+    .table tbody td:nth-child(7) {
+        display: none; /* Ocultar límites en móviles */
+    }
+    
+    /* Asegurar que la columna de acciones NUNCA se oculte */
+    .table thead th:last-child,
+    .table tbody td:last-child {
+        display: table-cell !important;
+    }
+    
+    /* Hacer la tabla más compacta */
+    .table {
+        font-size: 0.8rem;
+    }
+    
+    .table thead th {
+        padding: 8px 10px;
+        font-size: 0.7rem;
+    }
+    
+    .table tbody td {
+        padding: 10px;
+        word-break: break-word;
+    }
+    
+    /* Botones de acción más grandes en móviles para facilitar el toque */
+    .table td .action-buttons {
+        gap: 0.5rem;
+        justify-content: center;
+    }
+    
+    .table td .btn-action {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+    }
+    
+    .table td .btn-action i {
+        width: 18px;
+        height: 18px;
+    }
+    
+    /* Columna de acciones - siempre visible en móviles */
+    .table th:last-child,
+    .table td:last-child {
+        width: auto;
+        min-width: 90px;
+        position: sticky !important;
+        right: 0 !important;
+        background-color: #fff !important;
+        background-clip: padding-box;
+        box-shadow: -2px 0 4px rgba(0,0,0,0.1);
+        z-index: 10;
+        display: table-cell !important;
+    }
+    
+    /* Asegurar que la columna de acciones no se oculte */
+    .table tbody tr:hover td:last-child {
+        background-color: #f8f9fa;
+    }
+    
+    /* Asegurar visibilidad de botones - importante para móviles */
+    .table td:last-child .action-buttons {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        min-width: 90px;
+        width: auto;
+    }
+    
+    .table td:last-child .btn-action {
+        display: inline-flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        position: relative;
+        z-index: 11;
+    }
+    
+    /* Asegurar que la celda de acciones sea visible */
+    .table td:last-child {
+        display: table-cell !important;
+        visibility: visible !important;
+    }
+    
+    /* Mejorar el scroll horizontal */
+    .table-responsive {
+        -webkit-overflow-scrolling: touch;
+        overflow-x: auto;
+        position: relative;
+    }
+    
+    /* Asegurar que la columna de acciones sea visible incluso con scroll */
+    .table-responsive .table th:last-child,
+    .table-responsive .table td:last-child {
+        position: sticky;
+        right: 0;
+        z-index: 20;
+    }
+    
+    .table-responsive::-webkit-scrollbar {
+        height: 8px;
+    }
+    
+    .table-responsive::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+    }
+    
+    .table-responsive::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 4px;
+    }
+    
+    .table-responsive::-webkit-scrollbar-thumb:hover {
+        background: #555;
+    }
+    
+    /* Forzar visibilidad de botones en móviles */
+    .table-responsive .table td:last-child .action-buttons {
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 0.5rem !important;
+        justify-content: center !important;
+        align-items: center !important;
+        min-height: 36px;
+        width: 100%;
+        max-width: none;
+    }
+    
+    .table-responsive .table td:last-child .btn-action {
+        display: inline-flex !important;
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        min-height: 36px !important;
+        flex-shrink: 0;
+    }
+    
+    /* Asegurar que los iconos se vean */
+    .table-responsive .table td:last-child .btn-action i,
+    .table-responsive .table td:last-child .btn-action svg {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        width: 18px !important;
+        height: 18px !important;
+    }
+    
+    /* Badges más pequeños en móviles */
+    .table .badge {
+        padding: 3px 8px;
+        font-size: 0.7rem;
+    }
+}
+
+/* Para pantallas muy pequeñas (menos de 576px) */
+@media (max-width: 575.98px) {
+    .table thead th:nth-child(9),
+    .table tbody td:nth-child(9) {
+        display: none; /* Ocultar fecha de creación en pantallas muy pequeñas */
+    }
+    
+    .table {
+        font-size: 0.75rem;
+    }
+    
+    .table thead th {
+        padding: 6px 8px;
+    }
+    
+    .table tbody td {
+        padding: 8px;
+    }
+    
+    .table td .btn-action {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+    }
+    
+    .table td .btn-action i {
+        width: 20px;
+        height: 20px;
+    }
+    
+    /* Columna de acciones más ancha en móviles pequeños */
+    .table th:last-child,
+    .table td:last-child {
+        min-width: 100px;
+        z-index: 25;
+        position: sticky !important;
+        right: 0 !important;
+        background-color: #fff !important;
+    }
+    
+    /* Asegurar visibilidad de botones en móviles pequeños */
+    .table td:last-child .action-buttons {
+        display: flex !important;
+        gap: 0.5rem;
+        justify-content: center;
+        align-items: center;
+        min-height: 40px;
+    }
+    
+    /* Forzar visibilidad en tablas con scroll */
+    .table-responsive .table td:last-child {
+        position: sticky !important;
+        right: 0 !important;
+        z-index: 25 !important;
+        background-color: #fff !important;
+    }
+    
+    .table-responsive .table td:last-child .btn-action {
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+    }
+}
+

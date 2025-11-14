@@ -27,6 +27,12 @@ class ClienteController extends BaseController {
             return;
         }
         
+        // Solo superuser (IdRole = 3) puede acceder a clientes
+        if ($user['IdRole'] != 3) {
+            $this->sendError('No tiene permisos para gestionar clientes', 403);
+            return;
+        }
+        
         switch ($method) {
             case 'GET':
                 if (count($pathParts) > 1 && is_numeric($pathParts[1])) {

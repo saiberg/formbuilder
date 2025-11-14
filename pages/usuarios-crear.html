@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>FormBuilder - Crear Usuario</title>
     
     <!-- Favicon -->
@@ -22,6 +25,7 @@
     </style>
     
     <script src="../assets/js/token-validation.js"></script>
+    <script src="../assets/js/auth-protection.js"></script>
 </head>
 <body>
     <div class="sidebar">
@@ -30,6 +34,11 @@
     
     <div class="content content-page">
         <div class="header">
+            <div class="header-left">
+                <a href="#" class="burger-menu" id="menuToggle">
+                    <i data-feather="menu"></i>
+                </a>
+            </div>
             <div class="header-right">
                 <div class="dropdown dropdown-loggeduser">
                     <a href="" class="dropdown-link" data-toggle="dropdown">
@@ -71,7 +80,7 @@
                             <small class="form-text text-muted" id="passwordHelp">Contraseña para iniciar sesión</small>
                         </div>
                         
-                        <div class="form-group">
+                        <div class="form-group" id="clienteGroup">
                             <label>Cliente *</label>
                             <select id="idcliente" class="form-control" required>
                                 <option value="">Seleccione un cliente</option>
@@ -89,9 +98,8 @@
                             <label>Rol *</label>
                             <select id="IdRole" class="form-control" required>
                                 <option value="2" selected>Usuario</option>
-                                <option value="1">Administrador</option>
                             </select>
-                            <small class="form-text text-muted">Rol del usuario en el sistema</small>
+                            <small class="form-text text-muted" id="rolHelp">Rol del usuario en el sistema</small>
                         </div>
                         
                         <div class="row">
@@ -135,6 +143,7 @@
     <script src="../lib/feather-icons/feather.min.js"></script>
     <script src="../assets/js/fetch-utils.js"></script>
     <script src="../assets/js/load-sidebar.js"></script>
+    <script src="../assets/js/menu-toggle.js"></script>
     <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
     
     <script>
@@ -151,7 +160,38 @@
                 document.body.classList.add('content-visible');
                 actualizarInfoUsuario();
                 
-                await cargarClientes();
+                // Obtener rol del usuario actual
+                const idRole = parseInt(localStorage.getItem('IdRole') || '2');
+                const isAdmin = idRole === 1;
+                const isSuperuser = idRole === 3;
+                
+                // Configurar opciones según el rol
+                if (isAdmin) {
+                    // Administrador: ocultar campo cliente y limitar roles
+                    document.getElementById('clienteGroup').style.display = 'none';
+                    document.getElementById('idcliente').removeAttribute('required');
+                    
+                    // Solo puede crear usuarios con rol "Usuario"
+                    const selectRol = document.getElementById('IdRole');
+                    selectRol.innerHTML = '<option value="2" selected>Usuario</option>';
+                    selectRol.disabled = true;
+                    document.getElementById('rolHelp').textContent = 'Los administradores solo pueden crear usuarios con rol "Usuario"';
+                    
+                    // Establecer el cliente del administrador automáticamente
+                    const idcliente = localStorage.getItem('idcliente');
+                    if (idcliente) {
+                        document.getElementById('idcliente').value = idcliente;
+                    }
+                } else if (isSuperuser) {
+                    // Superuser: puede ver todos los clientes y todos los roles
+                    await cargarClientes();
+                    await cargarRoles();
+                } else {
+                    // Usuario normal: no debería estar aquí, redirigir
+                    alert('No tiene permisos para gestionar usuarios');
+                    window.location.href = '../index.html';
+                    return;
+                }
                 
                 const urlParams = new URLSearchParams(window.location.search);
                 idUsuario = urlParams.get('id');
@@ -162,6 +202,12 @@
                     document.getElementById('passwordRequired').style.display = 'none';
                     document.getElementById('passwordHelp').textContent = 'Dejar en blanco para mantener la contraseña actual';
                     await cargarUsuario(idUsuario);
+                    
+                    // Si es administrador, deshabilitar campo cliente y rol en edición
+                    if (isAdmin) {
+                        document.getElementById('idcliente').disabled = true;
+                        document.getElementById('IdRole').disabled = true;
+                    }
                 }
             } catch (error) {
                 console.error('Error:', error);
@@ -169,8 +215,33 @@
             }
         }
         
+        async function cargarRoles() {
+            try {
+                // Cargar roles desde la API (si existe) o usar valores hardcodeados
+                const selectRol = document.getElementById('IdRole');
+                selectRol.innerHTML = '<option value="2" selected>Usuario</option>';
+                
+                // Agregar opciones para superuser
+                const idRole = parseInt(localStorage.getItem('IdRole') || '2');
+                if (idRole === 3) {
+                    selectRol.innerHTML += '<option value="1">Administrador</option>';
+                    selectRol.innerHTML += '<option value="3">Superuser</option>';
+                }
+            } catch (error) {
+                console.error('Error al cargar roles:', error);
+            }
+        }
+        
         async function cargarClientes() {
             try {
+                const idRole = parseInt(localStorage.getItem('IdRole') || '2');
+                const isAdmin = idRole === 1;
+                
+                // Si es administrador, no necesita cargar clientes (ya está establecido)
+                if (isAdmin) {
+                    return;
+                }
+                
                 const response = await fetchWithCacheBusting('../api/cliente', {
                     headers: getAuthHeaders()
                 });

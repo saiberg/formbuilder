@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>FormBuilder - Dashboard</title>
     
     <!-- Favicon -->
@@ -13,8 +16,10 @@
     <link href="../lib/chart.js/Chart.min.css" rel="stylesheet">
     <link href="../assets/css/cassie.css" rel="stylesheet">
     <link href="../assets/css/dashboard.css" rel="stylesheet">
+    <link href="../assets/css/tables.css" rel="stylesheet">
     
     <script src="../assets/js/token-validation.js"></script>
+    <script src="../assets/js/auth-protection.js"></script>
 </head>
 <body>
     <div class="sidebar">
@@ -23,6 +28,11 @@
     
     <div class="content content-page">
         <div class="header">
+            <div class="header-left">
+                <a href="#" class="burger-menu" id="menuToggle">
+                    <i data-feather="menu"></i>
+                </a>
+            </div>
             <div class="header-right">
                 <div class="dropdown dropdown-loggeduser">
                     <a href="" class="dropdown-link" data-toggle="dropdown">
@@ -240,6 +250,9 @@
                     </div>
                 </div>
                 <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" id="btnVolverRegistro" style="display: none;" onclick="volverRegistroAnterior()">
+                        <i data-feather="arrow-left"></i> Volver
+                    </button>
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
                 </div>
             </div>
@@ -253,6 +266,7 @@
     <script src="../lib/chart.js/Chart.min.js"></script>
     <script src="../assets/js/fetch-utils.js"></script>
     <script src="../assets/js/load-sidebar.js"></script>
+    <script src="../assets/js/menu-toggle.js"></script>
     
     <script>
         let formulario = null;
@@ -263,6 +277,7 @@
         let paginaActual = 1;
         const registrosPorPagina = 10;
         let idformulario = null;
+        let historialRegistros = []; // Historial de navegación de registros
         
         async function inicializarApp() {
             try {
@@ -320,10 +335,11 @@
                     if (formulario.idformulario) {
                         document.getElementById('btnLlenarFormulario').href = `formularios-llenar.html?id=${formulario.idformulario}`;
                         document.getElementById('btnLlenarFormulario').style.display = 'block';
-                        // Mostrar botón "Editar Formulario" solo para administradores
+                        // Mostrar botón "Editar Formulario" solo para administradores y superusers
                         const idRole = parseInt(localStorage.getItem('IdRole') || '2');
                         const isAdmin = idRole === 1;
-                        if (isAdmin) {
+                        const isSuperuser = idRole === 3;
+                        if (isAdmin || isSuperuser) {
                             document.getElementById('btnEditarFormulario').href = `formularios-editar.html?id=${formulario.idformulario}`;
                             document.getElementById('btnEditarFormulario').style.display = 'block';
                         }
@@ -462,18 +478,25 @@
                     const idRole = parseInt(localStorage.getItem('IdRole') || '2');
                     const idUser = parseInt(localStorage.getItem('iduser') || '0');
                     const isAdmin = idRole === 1;
-                    const puedeEditar = isAdmin || registro.iduser == idUser;
+                    const isSuperuser = idRole === 3;
+                    const puedeEditar = isAdmin || isSuperuser || registro.iduser == idUser;
                     
                     filaHTML += `
                         <td>
-                            <button class="btn btn-sm btn-info" onclick="verRegistro(${registro.idregistro})">
-                                <i data-feather="eye"></i> Ver
-                            </button>
-                            ${puedeEditar ? `
-                            <button class="btn btn-sm btn-warning ml-2" onclick="editarRegistro(${registro.idregistro})">
-                                <i data-feather="edit"></i> Editar
-                            </button>
-                            ` : ''}
+                            <div class="action-buttons">
+                                <button onclick="verRegistro(${registro.idregistro})" 
+                                        class="btn-action btn-view" 
+                                        title="Ver registro">
+                                    <i data-feather="eye"></i>
+                                </button>
+                                ${puedeEditar ? `
+                                <button onclick="editarRegistro(${registro.idregistro})" 
+                                        class="btn-action btn-edit" 
+                                        title="Editar registro">
+                                    <i data-feather="edit"></i>
+                                </button>
+                                ` : ''}
+                            </div>
                         </td>
                     `;
                     
@@ -490,18 +513,25 @@
                     const idRole = parseInt(localStorage.getItem('IdRole') || '2');
                     const idUser = parseInt(localStorage.getItem('iduser') || '0');
                     const isAdmin = idRole === 1;
-                    const puedeEditar = isAdmin || registro.iduser == idUser;
+                    const isSuperuser = idRole === 3;
+                    const puedeEditar = isAdmin || isSuperuser || registro.iduser == idUser;
                     
                     filaHTML += `
                         <td>
-                            <button class="btn btn-sm btn-info" onclick="verRegistro(${registro.idregistro})">
-                                <i data-feather="eye"></i> Ver
-                            </button>
-                            ${puedeEditar ? `
-                            <button class="btn btn-sm btn-warning ml-2" onclick="editarRegistro(${registro.idregistro})">
-                                <i data-feather="edit"></i> Editar
-                            </button>
-                            ` : ''}
+                            <div class="action-buttons">
+                                <button onclick="verRegistro(${registro.idregistro})" 
+                                        class="btn-action btn-view" 
+                                        title="Ver registro">
+                                    <i data-feather="eye"></i>
+                                </button>
+                                ${puedeEditar ? `
+                                <button onclick="editarRegistro(${registro.idregistro})" 
+                                        class="btn-action btn-edit" 
+                                        title="Editar registro">
+                                    <i data-feather="edit"></i>
+                                </button>
+                                ` : ''}
+                            </div>
                         </td>
                     `;
                     tr.innerHTML = filaHTML;
@@ -517,9 +547,13 @@
                 camposMaestro.forEach(() => filaHTML += '<td>-</td>');
                 filaHTML += `
                     <td>
-                        <button class="btn btn-sm btn-info" onclick="verRegistro(${registro.idregistro})">
-                            <i data-feather="eye"></i> Ver
-                        </button>
+                        <div class="action-buttons">
+                            <button onclick="verRegistro(${registro.idregistro})" 
+                                    class="btn-action btn-view" 
+                                    title="Ver registro">
+                                <i data-feather="eye"></i>
+                            </button>
+                        </div>
                     </td>
                 `;
                 tr.innerHTML = filaHTML;
@@ -761,8 +795,13 @@
         
         async function verRegistro(idregistro) {
             try {
+                // Limpiar historial cuando se abre un registro desde la tabla principal
+                historialRegistros = [];
+                actualizarBotonVolver();
+                
                 // Mostrar modal
                 $('#modalRegistro').modal('show');
+                document.getElementById('modalRegistroLabel').textContent = 'Detalle del Registro';
                 
                 // Mostrar loading
                 document.getElementById('modalRegistroBody').innerHTML = `
@@ -782,6 +821,15 @@
                 
                 if (data.success && data.data) {
                     const registro = data.data;
+                    
+                    // Guardar en historial
+                    historialRegistros.push({
+                        idregistro: registro.idregistro,
+                        idformulario: idformulario,
+                        titulo: 'Detalle del Registro'
+                    });
+                    actualizarBotonVolver();
+                    
                     let html = '';
                     
                     // Mostrar información básica
@@ -802,18 +850,47 @@
                         
                         registro.datos_maestro.forEach(dato => {
                             let valor = dato.valor || '';
-                            // Formatear números con separador de miles
-                            if (dato.tipo_campo === 'numero' || dato.tipo_campo === 'calculado') {
-                                const num = parseFloat(valor);
-                                if (!isNaN(num)) {
-                                    valor = num.toLocaleString('es-ES', {
-                                        minimumFractionDigits: 0,
-                                        maximumFractionDigits: 2
-                                    });
+                            let valorHTML = valor;
+                            
+                            // Si es campo asociado, crear enlace
+                            if (dato.tipo_campo === 'asociado' && valor) {
+                                // Buscar el campo en el formulario para obtener el formulario asociado
+                                const campoFormulario = formulario && formulario.campos_maestro 
+                                    ? formulario.campos_maestro.find(c => c.idcampo === dato.idcampo)
+                                    : null;
+                                
+                                if (campoFormulario && campoFormulario.validacion) {
+                                    try {
+                                        const validacionData = JSON.parse(campoFormulario.validacion);
+                                        const idFormularioAsociado = validacionData.formulario_asociado;
+                                        
+                                        if (idFormularioAsociado) {
+                                            // Crear enlace que abra el modal del registro asociado
+                                            valorHTML = `<a href="#" class="link-registro-asociado" 
+                                                data-formulario-id="${idFormularioAsociado}" 
+                                                data-registro-id="${valor}" 
+                                                title="Ver detalle del registro asociado">
+                                                <i data-feather="external-link"></i> Ver Registro #${valor}
+                                            </a>`;
+                                        }
+                                    } catch (e) {
+                                        console.error('Error al parsear validacion del campo asociado:', e);
+                                    }
+                                }
+                            } else {
+                                // Formatear números con separador de miles
+                                if (dato.tipo_campo === 'numero' || dato.tipo_campo === 'calculado') {
+                                    const num = parseFloat(valor);
+                                    if (!isNaN(num)) {
+                                        valorHTML = num.toLocaleString('es-ES', {
+                                            minimumFractionDigits: 0,
+                                            maximumFractionDigits: 2
+                                        });
+                                    }
                                 }
                             }
                             
-                            html += `<tr><td><strong>${dato.etiqueta}</strong></td><td>${valor}</td></tr>`;
+                            html += `<tr><td><strong>${dato.etiqueta}</strong></td><td>${valorHTML}</td></tr>`;
                         });
                         
                         html += '</tbody></table></div>';
@@ -898,19 +975,47 @@
                                 // Mostrar cada campo en su columna correspondiente
                                 camposOrdenados.forEach(campo => {
                                     let valor = datosMap.get(campo.idcampo) || '';
+                                    let valorHTML = valor;
                                     
-                                    // Formatear números con separador de miles
-                                    if ((campo.tipo_campo === 'numero' || campo.tipo_campo === 'calculado') && valor) {
-                                        const num = parseFloat(valor);
-                                        if (!isNaN(num)) {
-                                            valor = num.toLocaleString('es-ES', {
-                                                minimumFractionDigits: 0,
-                                                maximumFractionDigits: 2
-                                            });
+                                    // Si es campo asociado, crear enlace
+                                    if (campo.tipo_campo === 'asociado' && valor) {
+                                        // Buscar el campo completo en el formulario para obtener el formulario asociado
+                                        const campoFormulario = formulario && formulario.campos_detalle 
+                                            ? formulario.campos_detalle.find(c => c.idcampo === campo.idcampo)
+                                            : null;
+                                        
+                                        if (campoFormulario && campoFormulario.validacion) {
+                                            try {
+                                                const validacionData = JSON.parse(campoFormulario.validacion);
+                                                const idFormularioAsociado = validacionData.formulario_asociado;
+                                                
+                                                if (idFormularioAsociado) {
+                                                    // Crear enlace que abra el modal del registro asociado
+                                                    valorHTML = `<a href="#" class="link-registro-asociado" 
+                                                        data-formulario-id="${idFormularioAsociado}" 
+                                                        data-registro-id="${valor}" 
+                                                        title="Ver detalle del registro asociado">
+                                                        <i data-feather="external-link"></i> Ver Registro #${valor}
+                                                    </a>`;
+                                                }
+                                            } catch (e) {
+                                                console.error('Error al parsear validacion del campo asociado:', e);
+                                            }
+                                        }
+                                    } else {
+                                        // Formatear números con separador de miles
+                                        if ((campo.tipo_campo === 'numero' || campo.tipo_campo === 'calculado') && valor) {
+                                            const num = parseFloat(valor);
+                                            if (!isNaN(num)) {
+                                                valorHTML = num.toLocaleString('es-ES', {
+                                                    minimumFractionDigits: 0,
+                                                    maximumFractionDigits: 2
+                                                });
+                                            }
                                         }
                                     }
                                     
-                                    html += `<td>${valor}</td>`;
+                                    html += `<td>${valorHTML}</td>`;
                                 });
                                 
                                 html += `</tr>`;
@@ -928,6 +1033,10 @@
                     }
                     
                     document.getElementById('modalRegistroBody').innerHTML = html;
+                    // Reemplazar iconos feather después de insertar HTML
+                    feather.replace();
+                    // Agregar event listeners a los enlaces de registros asociados
+                    agregarListenersRegistrosAsociados();
                 } else {
                     document.getElementById('modalRegistroBody').innerHTML = `
                         <div class="alert alert-danger">
@@ -940,6 +1049,544 @@
                 document.getElementById('modalRegistroBody').innerHTML = `
                     <div class="alert alert-danger">
                         Error al cargar los datos del registro: ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        // Función para agregar event listeners a los enlaces de registros asociados
+        function agregarListenersRegistrosAsociados() {
+            const enlaces = document.querySelectorAll('.link-registro-asociado');
+            enlaces.forEach(enlace => {
+                enlace.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const idFormulario = this.getAttribute('data-formulario-id');
+                    const idRegistro = this.getAttribute('data-registro-id');
+                    if (idFormulario && idRegistro) {
+                        verRegistroAsociado(parseInt(idFormulario), parseInt(idRegistro));
+                    }
+                });
+            });
+        }
+        
+        // Función para ver registro asociado
+        async function verRegistroAsociado(idFormularioAsociado, idRegistroAsociado) {
+            try {
+                // Agregar el nuevo registro asociado al historial
+                historialRegistros.push({
+                    idregistro: idRegistroAsociado,
+                    idformulario: idFormularioAsociado,
+                    titulo: 'Detalle del Registro Asociado'
+                });
+                actualizarBotonVolver();
+                
+                // Cambiar el título del modal
+                document.getElementById('modalRegistroLabel').textContent = 'Detalle del Registro Asociado';
+                
+                // Mostrar loading
+                document.getElementById('modalRegistroBody').innerHTML = `
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="sr-only">Cargando...</span>
+                        </div>
+                    </div>
+                `;
+                
+                // Asegurar que el modal esté visible
+                if (!$('#modalRegistro').hasClass('show')) {
+                    $('#modalRegistro').modal('show');
+                }
+                
+                // Cargar datos del registro asociado
+                const response = await fetchWithCacheBusting(`../api/registro/detalle/${idRegistroAsociado}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    const registro = data.data;
+                    let html = '';
+                    
+                    // Mostrar información básica
+                    html += `
+                        <div class="mb-3">
+                            <strong>ID Registro:</strong> ${registro.idregistro}<br>
+                            <strong>Fecha de Registro:</strong> ${new Date(registro.fecha_registro).toLocaleString('es-ES')}
+                        </div>
+                    `;
+                    
+                    // Cargar formulario asociado para obtener información de campos
+                    const responseFormulario = await fetchWithCacheBusting(`../api/formulario/${idFormularioAsociado}`, {
+                        headers: getAuthHeaders()
+                    });
+                    const dataFormulario = await responseFormulario.json();
+                    const formularioAsociado = dataFormulario.success ? dataFormulario.data : null;
+                    
+                    // Mostrar datos maestro
+                    if (registro.datos_maestro && registro.datos_maestro.length > 0) {
+                        html += '<h6 class="mt-4 mb-3">Datos Maestro</h6>';
+                        html += '<div class="table-responsive">';
+                        html += '<table class="table table-sm table-bordered">';
+                        html += '<thead><tr><th>Campo</th><th>Valor</th></tr></thead>';
+                        html += '<tbody>';
+                        
+                        registro.datos_maestro.forEach(dato => {
+                            let valor = dato.valor || '';
+                            let valorHTML = valor;
+                            
+                            // Si es campo asociado, crear enlace (pero sin recursión infinita)
+                            if (dato.tipo_campo === 'asociado' && valor) {
+                                const campoFormulario = formularioAsociado && formularioAsociado.campos_maestro 
+                                    ? formularioAsociado.campos_maestro.find(c => c.idcampo === dato.idcampo)
+                                    : null;
+                                
+                                if (campoFormulario && campoFormulario.validacion) {
+                                    try {
+                                        const validacionData = JSON.parse(campoFormulario.validacion);
+                                        const idFormularioAsociado2 = validacionData.formulario_asociado;
+                                        
+                                        if (idFormularioAsociado2) {
+                                            valorHTML = `<a href="#" class="link-registro-asociado" 
+                                                data-formulario-id="${idFormularioAsociado2}" 
+                                                data-registro-id="${valor}" 
+                                                title="Ver detalle del registro asociado">
+                                                <i data-feather="external-link"></i> Ver Registro #${valor}
+                                            </a>`;
+                                        }
+                                    } catch (e) {
+                                        console.error('Error al parsear validacion del campo asociado:', e);
+                                    }
+                                }
+                            } else {
+                                // Formatear números con separador de miles
+                                if (dato.tipo_campo === 'numero' || dato.tipo_campo === 'calculado') {
+                                    const num = parseFloat(valor);
+                                    if (!isNaN(num)) {
+                                        valorHTML = num.toLocaleString('es-ES', {
+                                            minimumFractionDigits: 0,
+                                            maximumFractionDigits: 2
+                                        });
+                                    }
+                                }
+                            }
+                            
+                            html += `<tr><td><strong>${dato.etiqueta}</strong></td><td>${valorHTML}</td></tr>`;
+                        });
+                        
+                        html += '</tbody></table></div>';
+                    }
+                    
+                    // Mostrar registros detalle (simplificado, sin campos asociados anidados para evitar complejidad)
+                    if (registro.registros_detalle && registro.registros_detalle.length > 0) {
+                        html += '<h6 class="mt-4 mb-3">Datos Detalle</h6>';
+                        html += '<div class="table-responsive">';
+                        html += '<table class="table table-sm table-bordered">';
+                        html += '<thead><tr><th>#</th>';
+                        
+                        // Obtener campos únicos
+                        const camposUnicos = new Map();
+                        if (formularioAsociado && formularioAsociado.campos_detalle) {
+                            formularioAsociado.campos_detalle.forEach(campo => {
+                                camposUnicos.set(campo.idcampo, campo.etiqueta);
+                            });
+                        }
+                        
+                        camposUnicos.forEach(etiqueta => {
+                            html += `<th>${etiqueta}</th>`;
+                        });
+                        html += '</tr></thead><tbody>';
+                        
+                        registro.registros_detalle.forEach((detalle, index) => {
+                            html += `<tr><td><strong>${index + 1}</strong></td>`;
+                            
+                            const datosMap = new Map();
+                            if (detalle.datos && detalle.datos.length > 0) {
+                                detalle.datos.forEach(dato => {
+                                    datosMap.set(dato.idcampo, dato.valor || '');
+                                });
+                            }
+                            
+                            camposUnicos.forEach((etiqueta, idcampo) => {
+                                let valor = datosMap.get(idcampo) || '';
+                                html += `<td>${valor}</td>`;
+                            });
+                            
+                            html += '</tr>';
+                        });
+                        
+                        html += '</tbody></table></div>';
+                    }
+                    
+                    document.getElementById('modalRegistroBody').innerHTML = html;
+                    feather.replace();
+                    // Agregar event listeners a los enlaces de registros asociados
+                    agregarListenersRegistrosAsociados();
+                } else {
+                    document.getElementById('modalRegistroBody').innerHTML = `
+                        <div class="alert alert-danger">
+                            Error al cargar los datos del registro asociado
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error al cargar registro asociado:', error);
+                document.getElementById('modalRegistroBody').innerHTML = `
+                    <div class="alert alert-danger">
+                        Error al cargar los datos del registro asociado: ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        // Función para actualizar la visibilidad del botón volver
+        function actualizarBotonVolver() {
+            const btnVolver = document.getElementById('btnVolverRegistro');
+            if (btnVolver) {
+                // Mostrar botón si hay más de un registro en el historial
+                btnVolver.style.display = historialRegistros.length > 1 ? 'inline-block' : 'none';
+                feather.replace();
+            }
+        }
+        
+        // Función para volver al registro anterior
+        async function volverRegistroAnterior() {
+            if (historialRegistros.length <= 1) {
+                return; // No hay registro anterior
+            }
+            
+            // Remover el registro actual del historial
+            historialRegistros.pop();
+            
+            // Obtener el registro anterior
+            const registroAnterior = historialRegistros[historialRegistros.length - 1];
+            
+            // Actualizar botón volver
+            actualizarBotonVolver();
+            
+            // Cargar el registro anterior
+            try {
+                // Cambiar título
+                document.getElementById('modalRegistroLabel').textContent = registroAnterior.titulo || 'Detalle del Registro';
+                
+                // Mostrar loading
+                document.getElementById('modalRegistroBody').innerHTML = `
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="sr-only">Cargando...</span>
+                        </div>
+                    </div>
+                `;
+                
+                // Cargar datos del registro
+                const response = await fetchWithCacheBusting(`../api/registro/detalle/${registroAnterior.idregistro}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    const registro = data.data;
+                    
+                    // Si es el formulario principal, usar la función verRegistro normal
+                    if (registroAnterior.idformulario == idformulario) {
+                        // Es un registro del formulario principal
+                        let html = '';
+                        
+                        html += `
+                            <div class="mb-3">
+                                <strong>ID Registro:</strong> ${registro.idregistro}<br>
+                                <strong>Fecha de Registro:</strong> ${new Date(registro.fecha_registro).toLocaleString('es-ES')}
+                            </div>
+                        `;
+                        
+                        // Mostrar datos maestro (reutilizar lógica de verRegistro)
+                        if (registro.datos_maestro && registro.datos_maestro.length > 0) {
+                            html += '<h6 class="mt-4 mb-3">Datos Maestro</h6>';
+                            html += '<div class="table-responsive">';
+                            html += '<table class="table table-sm table-bordered">';
+                            html += '<thead><tr><th>Campo</th><th>Valor</th></tr></thead>';
+                            html += '<tbody>';
+                            
+                            registro.datos_maestro.forEach(dato => {
+                                let valor = dato.valor || '';
+                                let valorHTML = valor;
+                                
+                                if (dato.tipo_campo === 'asociado' && valor) {
+                                    const campoFormulario = formulario && formulario.campos_maestro 
+                                        ? formulario.campos_maestro.find(c => c.idcampo === dato.idcampo)
+                                        : null;
+                                    
+                                    if (campoFormulario && campoFormulario.validacion) {
+                                        try {
+                                            const validacionData = JSON.parse(campoFormulario.validacion);
+                                            const idFormularioAsociado = validacionData.formulario_asociado;
+                                            
+                                            if (idFormularioAsociado) {
+                                                valorHTML = `<a href="#" class="link-registro-asociado" 
+                                                    data-formulario-id="${idFormularioAsociado}" 
+                                                    data-registro-id="${valor}" 
+                                                    title="Ver detalle del registro asociado">
+                                                    <i data-feather="external-link"></i> Ver Registro #${valor}
+                                                </a>`;
+                                            }
+                                        } catch (e) {
+                                            console.error('Error al parsear validacion del campo asociado:', e);
+                                        }
+                                    }
+                                } else {
+                                    if (dato.tipo_campo === 'numero' || dato.tipo_campo === 'calculado') {
+                                        const num = parseFloat(valor);
+                                        if (!isNaN(num)) {
+                                            valorHTML = num.toLocaleString('es-ES', {
+                                                minimumFractionDigits: 0,
+                                                maximumFractionDigits: 2
+                                            });
+                                        }
+                                    }
+                                }
+                                
+                                html += `<tr><td><strong>${dato.etiqueta}</strong></td><td>${valorHTML}</td></tr>`;
+                            });
+                            
+                            html += '</tbody></table></div>';
+                        }
+                        
+                        // Mostrar registros detalle (reutilizar lógica completa de verRegistro)
+                        if (registro.registros_detalle && registro.registros_detalle.length > 0) {
+                            html += '<h6 class="mt-4 mb-3">Datos Detalle</h6>';
+                            
+                            const layout = formulario && formulario.layout ? formulario.layout : 'vertical';
+                            const camposUnicos = new Map();
+                            
+                            if (formulario && formulario.campos_detalle && formulario.campos_detalle.length > 0) {
+                                formulario.campos_detalle.forEach(campo => {
+                                    camposUnicos.set(campo.idcampo, {
+                                        idcampo: campo.idcampo,
+                                        etiqueta: campo.etiqueta,
+                                        tipo_campo: campo.tipo_campo
+                                    });
+                                });
+                            }
+                            
+                            registro.registros_detalle.forEach(detalle => {
+                                if (detalle.datos && detalle.datos.length > 0) {
+                                    detalle.datos.forEach(dato => {
+                                        if (!camposUnicos.has(dato.idcampo)) {
+                                            camposUnicos.set(dato.idcampo, {
+                                                idcampo: dato.idcampo,
+                                                etiqueta: dato.etiqueta,
+                                                tipo_campo: dato.tipo_campo
+                                            });
+                                        }
+                                    });
+                                }
+                            });
+                            
+                            const camposOrdenados = Array.from(camposUnicos.values()).sort((a, b) => {
+                                const campoA = formulario && formulario.campos_detalle ? 
+                                    formulario.campos_detalle.find(c => c.idcampo === a.idcampo) : null;
+                                const campoB = formulario && formulario.campos_detalle ? 
+                                    formulario.campos_detalle.find(c => c.idcampo === b.idcampo) : null;
+                                
+                                const ordenA = campoA && campoA.orden !== undefined ? campoA.orden : 999;
+                                const ordenB = campoB && campoB.orden !== undefined ? campoB.orden : 999;
+                                
+                                return ordenA - ordenB;
+                            });
+                            
+                            if (camposOrdenados.length > 0) {
+                                html += '<div class="table-responsive">';
+                                html += '<table class="table table-sm table-bordered">';
+                                html += '<thead><tr>';
+                                html += '<th>#</th>';
+                                camposOrdenados.forEach(campo => {
+                                    html += `<th>${campo.etiqueta}</th>`;
+                                });
+                                html += '</tr></thead>';
+                                html += '<tbody>';
+                                
+                                registro.registros_detalle.forEach((detalle, index) => {
+                                    html += `<tr>`;
+                                    html += `<td><strong>${index + 1}</strong></td>`;
+                                    
+                                    const datosMap = new Map();
+                                    if (detalle.datos && detalle.datos.length > 0) {
+                                        detalle.datos.forEach(dato => {
+                                            datosMap.set(dato.idcampo, dato.valor || '');
+                                        });
+                                    }
+                                    
+                                    camposOrdenados.forEach(campo => {
+                                        let valor = datosMap.get(campo.idcampo) || '';
+                                        let valorHTML = valor;
+                                        
+                                        if (campo.tipo_campo === 'asociado' && valor) {
+                                            const campoFormulario = formulario && formulario.campos_detalle 
+                                                ? formulario.campos_detalle.find(c => c.idcampo === campo.idcampo)
+                                                : null;
+                                            
+                                            if (campoFormulario && campoFormulario.validacion) {
+                                                try {
+                                                    const validacionData = JSON.parse(campoFormulario.validacion);
+                                                    const idFormularioAsociado = validacionData.formulario_asociado;
+                                                    
+                                                    if (idFormularioAsociado) {
+                                                        valorHTML = `<a href="#" class="link-registro-asociado" 
+                                                            data-formulario-id="${idFormularioAsociado}" 
+                                                            data-registro-id="${valor}" 
+                                                            title="Ver detalle del registro asociado">
+                                                            <i data-feather="external-link"></i> Ver Registro #${valor}
+                                                        </a>`;
+                                                    }
+                                                } catch (e) {
+                                                    console.error('Error al parsear validacion del campo asociado:', e);
+                                                }
+                                            }
+                                        } else {
+                                            if ((campo.tipo_campo === 'numero' || campo.tipo_campo === 'calculado') && valor) {
+                                                const num = parseFloat(valor);
+                                                if (!isNaN(num)) {
+                                                    valorHTML = num.toLocaleString('es-ES', {
+                                                        minimumFractionDigits: 0,
+                                                        maximumFractionDigits: 2
+                                                    });
+                                                }
+                                            }
+                                        }
+                                        
+                                        html += `<td>${valorHTML}</td>`;
+                                    });
+                                    
+                                    html += `</tr>`;
+                                });
+                                
+                                html += '</tbody></table></div>';
+                            }
+                        }
+                        
+                        document.getElementById('modalRegistroBody').innerHTML = html;
+                        feather.replace();
+                        agregarListenersRegistrosAsociados();
+                    } else {
+                        // Es un registro asociado, cargar directamente sin agregar al historial
+                        // Cargar formulario asociado
+                        const responseFormulario = await fetchWithCacheBusting(`../api/formulario/${registroAnterior.idformulario}`, {
+                            headers: getAuthHeaders()
+                        });
+                        const dataFormulario = await responseFormulario.json();
+                        const formularioAsociado = dataFormulario.success ? dataFormulario.data : null;
+                        
+                        let html = '';
+                        html += `
+                            <div class="mb-3">
+                                <strong>ID Registro:</strong> ${registro.idregistro}<br>
+                                <strong>Fecha de Registro:</strong> ${new Date(registro.fecha_registro).toLocaleString('es-ES')}
+                            </div>
+                        `;
+                        
+                        // Mostrar datos maestro
+                        if (registro.datos_maestro && registro.datos_maestro.length > 0) {
+                            html += '<h6 class="mt-4 mb-3">Datos Maestro</h6>';
+                            html += '<div class="table-responsive">';
+                            html += '<table class="table table-sm table-bordered">';
+                            html += '<thead><tr><th>Campo</th><th>Valor</th></tr></thead>';
+                            html += '<tbody>';
+                            
+                            registro.datos_maestro.forEach(dato => {
+                                let valor = dato.valor || '';
+                                let valorHTML = valor;
+                                
+                                if (dato.tipo_campo === 'asociado' && valor) {
+                                    const campoFormulario = formularioAsociado && formularioAsociado.campos_maestro 
+                                        ? formularioAsociado.campos_maestro.find(c => c.idcampo === dato.idcampo)
+                                        : null;
+                                    
+                                    if (campoFormulario && campoFormulario.validacion) {
+                                        try {
+                                            const validacionData = JSON.parse(campoFormulario.validacion);
+                                            const idFormularioAsociado2 = validacionData.formulario_asociado;
+                                            
+                                            if (idFormularioAsociado2) {
+                                                valorHTML = `<a href="#" class="link-registro-asociado" 
+                                                    data-formulario-id="${idFormularioAsociado2}" 
+                                                    data-registro-id="${valor}" 
+                                                    title="Ver detalle del registro asociado">
+                                                    <i data-feather="external-link"></i> Ver Registro #${valor}
+                                                </a>`;
+                                            }
+                                        } catch (e) {
+                                            console.error('Error al parsear validacion del campo asociado:', e);
+                                        }
+                                    }
+                                } else {
+                                    if (dato.tipo_campo === 'numero' || dato.tipo_campo === 'calculado') {
+                                        const num = parseFloat(valor);
+                                        if (!isNaN(num)) {
+                                            valorHTML = num.toLocaleString('es-ES', {
+                                                minimumFractionDigits: 0,
+                                                maximumFractionDigits: 2
+                                            });
+                                        }
+                                    }
+                                }
+                                
+                                html += `<tr><td><strong>${dato.etiqueta}</strong></td><td>${valorHTML}</td></tr>`;
+                            });
+                            
+                            html += '</tbody></table></div>';
+                        }
+                        
+                        // Mostrar registros detalle (simplificado)
+                        if (registro.registros_detalle && registro.registros_detalle.length > 0) {
+                            html += '<h6 class="mt-4 mb-3">Datos Detalle</h6>';
+                            html += '<div class="table-responsive">';
+                            html += '<table class="table table-sm table-bordered">';
+                            html += '<thead><tr><th>#</th>';
+                            
+                            const camposUnicos = new Map();
+                            if (formularioAsociado && formularioAsociado.campos_detalle) {
+                                formularioAsociado.campos_detalle.forEach(campo => {
+                                    camposUnicos.set(campo.idcampo, campo.etiqueta);
+                                });
+                            }
+                            
+                            camposUnicos.forEach(etiqueta => {
+                                html += `<th>${etiqueta}</th>`;
+                            });
+                            html += '</tr></thead><tbody>';
+                            
+                            registro.registros_detalle.forEach((detalle, index) => {
+                                html += `<tr><td><strong>${index + 1}</strong></td>`;
+                                
+                                const datosMap = new Map();
+                                if (detalle.datos && detalle.datos.length > 0) {
+                                    detalle.datos.forEach(dato => {
+                                        datosMap.set(dato.idcampo, dato.valor || '');
+                                    });
+                                }
+                                
+                                camposUnicos.forEach((etiqueta, idcampo) => {
+                                    let valor = datosMap.get(idcampo) || '';
+                                    html += `<td>${valor}</td>`;
+                                });
+                                
+                                html += '</tr>';
+                            });
+                            
+                            html += '</tbody></table></div>';
+                        }
+                        
+                        document.getElementById('modalRegistroBody').innerHTML = html;
+                        feather.replace();
+                        agregarListenersRegistrosAsociados();
+                    }
+                }
+            } catch (error) {
+                console.error('Error al volver al registro anterior:', error);
+                document.getElementById('modalRegistroBody').innerHTML = `
+                    <div class="alert alert-danger">
+                        Error al cargar el registro anterior: ${error.message}
                     </div>
                 `;
             }
