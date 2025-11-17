@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>FormBuilder - Reportes</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+    
+    <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
+    <link href="../lib/chart.js/Chart.min.css" rel="stylesheet">
+    <link href="../assets/css/cassie.css" rel="stylesheet">
+    <link href="../assets/css/dashboard.css" rel="stylesheet">
+    <link href="../assets/css/tables.css" rel="stylesheet">
+    
+    <script src="../assets/js/token-validation.js"></script>
+    <script src="../assets/js/auth-protection.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <!-- El sidebar se carga dinámicamente -->
+    </div>
+    
+    <div class="content content-page">
+        <div class="header">
+            <div class="header-left">
+                <a href="#" class="burger-menu" id="menuToggle">
+                    <i data-feather="menu"></i>
+                </a>
+            </div>
+            <div class="header-right">
+                <div class="dropdown dropdown-loggeduser">
+                    <a href="" class="dropdown-link" data-toggle="dropdown">
+                        <div class="avatar avatar-sm">
+                            <span class="avatar-initial rounded-circle bg-primary nombre-usuario-initial">U</span>
+                        </div>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <div class="dropdown-menu-header">
+                            <h6 class="nombre-usuario">Usuario</h6>
+                        </div>
+                        <div class="dropdown-menu-body">
+                            <a onclick="cerrarSesion()" class="dropdown-item"><i data-feather="log-out"></i> Cerrar Sesión</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-header">
+            <div>
+                <h4 class="content-title">Generar Reporte</h4>
+            </div>
+        </div>
+        
+        <div class="content-body">
+            <!-- Filtros -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Filtros de Búsqueda</h5>
+                </div>
+                <div class="card-body">
+                    <form id="formFiltros">
+                        <!-- Filtro de Cliente (solo para superuser) -->
+                        <div class="form-group" id="filtroCliente" style="display: none;">
+                            <label for="selectCliente">Cliente</label>
+                            <select class="form-control" id="selectCliente">
+                                <option value="">Seleccione un cliente</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Filtro de Formulario -->
+                        <div class="form-group" id="filtroFormulario" style="display: none;">
+                            <label for="selectFormulario">Formulario</label>
+                            <select class="form-control" id="selectFormulario" required>
+                                <option value="">Seleccione un formulario</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Filtros dinámicos de campos de cabecera -->
+                        <div id="filtrosCampos" style="display: none;">
+                            <hr>
+                            <h6 class="mb-3">Filtros por Campos de Cabecera</h6>
+                            <div id="contenedorFiltrosCampos"></div>
+                        </div>
+                        
+                        <div class="mt-3">
+                            <button type="submit" class="btn btn-primary" id="btnGenerarReporte">
+                                <i data-feather="search"></i> Generar Reporte
+                            </button>
+                            <button type="button" class="btn btn-secondary ml-2" onclick="limpiarFiltros()">
+                                <i data-feather="x"></i> Limpiar Filtros
+                            </button>
+                            <button type="button" class="btn btn-success ml-2" id="btnExportar" style="display: none;" onclick="exportarReporte()">
+                                <i data-feather="download"></i> Exportar CSV
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Resultados -->
+            <div class="card" id="cardResultados" style="display: none;">
+                <div class="card-header">
+                    <h5 class="mb-0">Resultados del Reporte</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead id="tablaHeader">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Fecha</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaResultados">
+                                <tr>
+                                    <td colspan="2" class="text-center">Cargando...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div>
+                            <span class="text-muted">Total de registros: <span id="totalRegistros">0</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../lib/jquery/jquery.min.js"></script>
+    <script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="../lib/feather-icons/feather.min.js"></script>
+    <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+    <script src="../assets/js/fetch-utils.js"></script>
+    <script src="../assets/js/load-sidebar.js"></script>
+    <script src="../assets/js/menu-toggle.js"></script>
+    
+    <script>
+        let usuario = null;
+        let clienteSeleccionado = null;
+        let formularioSeleccionado = null;
+        let camposCabecera = [];
+        let registrosFiltrados = [];
+        
+        async function inicializarApp() {
+            try {
+                const tokenValido = await validarToken();
+                if (!tokenValido) {
+                    return;
+                }
+                
+                // Verificar permisos (solo admin y superuser)
+                const idRole = parseInt(localStorage.getItem('IdRole') || '2');
+                const isAdmin = idRole === 1;
+                const isSuperuser = idRole === 3;
+                
+                if (!isAdmin && !isSuperuser) {
+                    alert('No tiene permisos para acceder a esta página');
+                    window.location.href = '../index.html';
+                    return;
+                }
+                
+                document.body.classList.add('content-visible');
+                actualizarInfoUsuario();
+                
+                usuario = {
+                    iduser: parseInt(localStorage.getItem('iduser') || '0'),
+                    idcliente: localStorage.getItem('idcliente') ? parseInt(localStorage.getItem('idcliente')) : null,
+                    IdRole: idRole
+                };
+                
+                // Si es admin, cargar cliente automáticamente
+                if (isAdmin && usuario.idcliente) {
+                    await cargarCliente(usuario.idcliente);
+                    clienteSeleccionado = usuario.idcliente;
+                    await cargarFormularios(usuario.idcliente);
+                } else if (isSuperuser) {
+                    // Si es superuser, mostrar selector de cliente
+                    const filtroCliente = document.getElementById('filtroCliente');
+                    const selectCliente = document.getElementById('selectCliente');
+                    filtroCliente.style.display = 'block';
+                    selectCliente.required = true; // Agregar required solo cuando es visible
+                    await cargarClientes();
+                }
+                
+                // Event listeners
+                document.getElementById('selectCliente').addEventListener('change', async function() {
+                    const idcliente = parseInt(this.value);
+                    if (idcliente) {
+                        clienteSeleccionado = idcliente;
+                        await cargarFormularios(idcliente);
+                    } else {
+                        clienteSeleccionado = null;
+                        document.getElementById('filtroFormulario').style.display = 'none';
+                        document.getElementById('filtrosCampos').style.display = 'none';
+                    }
+                });
+                
+                document.getElementById('selectFormulario').addEventListener('change', async function() {
+                    const idformulario = parseInt(this.value);
+                    if (idformulario) {
+                        await cargarFormulario(idformulario);
+                    } else {
+                        formularioSeleccionado = null;
+                        camposCabecera = [];
+                        document.getElementById('filtrosCampos').style.display = 'none';
+                    }
+                });
+                
+                document.getElementById('formFiltros').addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    await generarReporte();
+                });
+                
+                feather.replace();
+            } catch (error) {
+                console.error('Error:', error);
+                window.location.href = 'page-signin.html';
+            }
+        }
+        
+        function actualizarInfoUsuario() {
+            const nombre = localStorage.getItem('NombreUsuario') || localStorage.getItem('owner') || 'Usuario';
+            const inicial = nombre.charAt(0).toUpperCase();
+            document.querySelectorAll('.nombre-usuario').forEach(el => el.textContent = nombre);
+            document.querySelectorAll('.nombre-usuario-initial').forEach(el => el.textContent = inicial);
+        }
+        
+        async function cargarCliente(idcliente) {
+            try {
+                const response = await fetchWithCacheBusting(`../api/cliente/${idcliente}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                if (response.status === 403) {
+                    // Admin no puede acceder directamente a clientes, pero puede usar su idcliente
+                    return;
+                }
+                
+                const data = await response.json();
+                if (data.success && data.data) {
+                    // Cliente cargado
+                }
+            } catch (error) {
+                console.error('Error al cargar cliente:', error);
+            }
+        }
+        
+        async function cargarClientes() {
+            try {
+                const response = await fetchWithCacheBusting(`../api/cliente`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    const select = document.getElementById('selectCliente');
+                    select.innerHTML = '<option value="">Seleccione un cliente</option>';
+                    
+                    data.data.forEach(cliente => {
+                        const option = document.createElement('option');
+                        option.value = cliente.idcliente;
+                        option.textContent = cliente.nombre;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error al cargar clientes:', error);
+            }
+        }
+        
+        async function cargarFormularios(idcliente) {
+            try {
+                // Obtener todos los formularios y filtrar por cliente en el frontend
+                // O usar un endpoint específico si existe
+                const response = await fetchWithCacheBusting(`../api/formulario`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    // Filtrar formularios por cliente
+                    const formularios = data.data.filter(f => {
+                        // Necesitamos verificar que el formulario pertenece al cliente
+                        // Esto se hace mejor en el backend, pero por ahora filtramos aquí
+                        return true; // El backend ya filtra por cliente
+                    });
+                    
+                    const select = document.getElementById('selectFormulario');
+                    select.innerHTML = '<option value="">Seleccione un formulario</option>';
+                    
+                    formularios.forEach(formulario => {
+                        const option = document.createElement('option');
+                        option.value = formulario.idformulario;
+                        option.textContent = formulario.nombre;
+                        select.appendChild(option);
+                    });
+                    
+                    document.getElementById('filtroFormulario').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error al cargar formularios:', error);
+            }
+        }
+        
+        async function cargarFormulario(idformulario) {
+            try {
+                const response = await fetchWithCacheBusting(`../api/formulario/${idformulario}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    formularioSeleccionado = data.data;
+                    camposCabecera = formularioSeleccionado.campos_maestro || [];
+                    await generarFiltrosCampos();
+                }
+            } catch (error) {
+                console.error('Error al cargar formulario:', error);
+            }
+        }
+        
+        async function generarFiltrosCampos() {
+            const contenedor = document.getElementById('contenedorFiltrosCampos');
+            contenedor.innerHTML = '';
+            
+            if (camposCabecera.length === 0) {
+                document.getElementById('filtrosCampos').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('filtrosCampos').style.display = 'block';
+            
+            for (const campo of camposCabecera) {
+                const div = document.createElement('div');
+                div.className = 'form-group';
+                
+                const label = document.createElement('label');
+                label.textContent = campo.etiqueta;
+                
+                let input;
+                let inputContainer = div;
+                
+                switch (campo.tipo_campo) {
+                    case 'texto':
+                    case 'email':
+                    case 'textarea':
+                        input = document.createElement('input');
+                        input.type = 'text';
+                        input.className = 'form-control';
+                        input.id = `filtro_${campo.idcampo}`;
+                        input.name = `filtro_${campo.idcampo}`;
+                        input.placeholder = `Buscar en ${campo.etiqueta}`;
+                        label.setAttribute('for', `filtro_${campo.idcampo}`);
+                        break;
+                    
+                    case 'numero':
+                    case 'calculado':
+                        input = document.createElement('input');
+                        input.type = 'number';
+                        input.className = 'form-control';
+                        input.id = `filtro_${campo.idcampo}`;
+                        input.name = `filtro_${campo.idcampo}`;
+                        input.placeholder = `Filtrar por ${campo.etiqueta}`;
+                        input.step = 'any';
+                        label.setAttribute('for', `filtro_${campo.idcampo}`);
+                        break;
+                    
+                    case 'fecha':
+                    case 'date':
+                        // Crear dos inputs para rango de fechas
+                        label.setAttribute('for', `filtro_${campo.idcampo}_desde`);
+                        
+                        const row = document.createElement('div');
+                        row.className = 'row';
+                        
+                        const colDesde = document.createElement('div');
+                        colDesde.className = 'col-md-6';
+                        const labelDesde = document.createElement('label');
+                        labelDesde.textContent = 'Desde';
+                        labelDesde.setAttribute('for', `filtro_${campo.idcampo}_desde`);
+                        const inputDesde = document.createElement('input');
+                        inputDesde.type = 'date';
+                        inputDesde.className = 'form-control';
+                        inputDesde.id = `filtro_${campo.idcampo}_desde`;
+                        inputDesde.name = `filtro_${campo.idcampo}_desde`;
+                        colDesde.appendChild(labelDesde);
+                        colDesde.appendChild(inputDesde);
+                        
+                        const colHasta = document.createElement('div');
+                        colHasta.className = 'col-md-6';
+                        const labelHasta = document.createElement('label');
+                        labelHasta.textContent = 'Hasta';
+                        labelHasta.setAttribute('for', `filtro_${campo.idcampo}_hasta`);
+                        const inputHasta = document.createElement('input');
+                        inputHasta.type = 'date';
+                        inputHasta.className = 'form-control';
+                        inputHasta.id = `filtro_${campo.idcampo}_hasta`;
+                        inputHasta.name = `filtro_${campo.idcampo}_hasta`;
+                        colHasta.appendChild(labelHasta);
+                        colHasta.appendChild(inputHasta);
+                        
+                        row.appendChild(colDesde);
+                        row.appendChild(colHasta);
+                        
+                        div.appendChild(label);
+                        div.appendChild(row);
+                        contenedor.appendChild(div);
+                        continue; // Continuar con el siguiente campo
+                    
+                    case 'select':
+                        input = document.createElement('select');
+                        input.className = 'form-control';
+                        input.id = `filtro_${campo.idcampo}`;
+                        input.name = `filtro_${campo.idcampo}`;
+                        const optionDefault = document.createElement('option');
+                        optionDefault.value = '';
+                        optionDefault.textContent = 'Todos';
+                        input.appendChild(optionDefault);
+                        
+                        if (campo.opciones) {
+                            try {
+                                const opciones = JSON.parse(campo.opciones);
+                                // El formato puede ser {opciones: [...]} o directamente un array
+                                let opcionesArray = [];
+                                if (opciones.opciones && Array.isArray(opciones.opciones)) {
+                                    opcionesArray = opciones.opciones;
+                                } else if (Array.isArray(opciones)) {
+                                    opcionesArray = opciones;
+                                }
+                                
+                                opcionesArray.forEach(opcion => {
+                                    const option = document.createElement('option');
+                                    option.value = opcion;
+                                    option.textContent = opcion;
+                                    input.appendChild(option);
+                                });
+                            } catch (e) {
+                                console.error('Error al parsear opciones:', e);
+                            }
+                        }
+                        label.setAttribute('for', `filtro_${campo.idcampo}`);
+                        break;
+                    
+                    case 'asociado':
+                        input = document.createElement('select');
+                        input.className = 'form-control';
+                        input.id = `filtro_${campo.idcampo}`;
+                        input.name = `filtro_${campo.idcampo}`;
+                        const optionDefaultAsociado = document.createElement('option');
+                        optionDefaultAsociado.value = '';
+                        optionDefaultAsociado.textContent = 'Todos';
+                        input.appendChild(optionDefaultAsociado);
+                        
+                        // Cargar registros asociados
+                        await cargarRegistrosAsociados(campo, input);
+                        label.setAttribute('for', `filtro_${campo.idcampo}`);
+                        break;
+                    
+                    default:
+                        input = document.createElement('input');
+                        input.type = 'text';
+                        input.className = 'form-control';
+                        input.id = `filtro_${campo.idcampo}`;
+                        input.name = `filtro_${campo.idcampo}`;
+                        input.placeholder = `Buscar en ${campo.etiqueta}`;
+                        label.setAttribute('for', `filtro_${campo.idcampo}`);
+                }
+                
+                if (input) {
+                    div.appendChild(label);
+                    div.appendChild(input);
+                    contenedor.appendChild(div);
+                }
+            }
+            
+            feather.replace();
+        }
+        
+        async function cargarRegistrosAsociados(campo, selectElement) {
+            try {
+                if (!campo.validacion) {
+                    return;
+                }
+                
+                const validacionData = JSON.parse(campo.validacion);
+                const idFormularioAsociado = validacionData.formulario_asociado;
+                
+                if (!idFormularioAsociado) {
+                    return;
+                }
+                
+                // Cargar registros del formulario asociado
+                const response = await fetchWithCacheBusting(`../api/registro/${idFormularioAsociado}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    // Limpiar opciones excepto "Todos"
+                    while (selectElement.children.length > 1) {
+                        selectElement.removeChild(selectElement.lastChild);
+                    }
+                    
+                    // Agregar cada registro como opción con fecha formateada
+                    data.data.forEach(registro => {
+                        const fecha = new Date(registro.fecha_registro);
+                        const dia = String(fecha.getDate()).padStart(2, '0');
+                        const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+                        const año = fecha.getFullYear();
+                        const horas = String(fecha.getHours()).padStart(2, '0');
+                        const minutos = String(fecha.getMinutes()).padStart(2, '0');
+                        const fechaFormateada = `${dia}/${mes}/${año} ${horas}:${minutos}`;
+                        
+                        const option = document.createElement('option');
+                        option.value = registro.idregistro;
+                        option.textContent = `Registro #${registro.idregistro} - ${fechaFormateada}`;
+                        selectElement.appendChild(option);
+                    });
+                } else {
+                    // Si no hay registros, mostrar mensaje
+                    const option = document.createElement('option');
+                    option.value = '';
+                    option.textContent = 'No hay registros disponibles';
+                    option.disabled = true;
+                    selectElement.appendChild(option);
+                }
+            } catch (error) {
+                console.error('Error al cargar registros asociados:', error);
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'Error al cargar registros';
+                option.disabled = true;
+                selectElement.appendChild(option);
+            }
+        }
+        
+        async function generarReporte() {
+            if (!formularioSeleccionado) {
+                alert('Por favor seleccione un formulario');
+                return;
+            }
+            
+            try {
+                // Mostrar indicador de carga
+                const card = document.getElementById('cardResultados');
+                card.style.display = 'block';
+                const tbody = document.getElementById('tablaResultados');
+                tbody.innerHTML = '<tr><td colspan="100%" class="text-center"><div class="spinner-border" role="status"><span class="sr-only">Cargando...</span></div></td></tr>';
+                document.getElementById('btnExportar').style.display = 'none';
+                
+                // Obtener valores de filtros
+                const filtros = {};
+                camposCabecera.forEach(campo => {
+                    if (campo.tipo_campo === 'fecha' || campo.tipo_campo === 'date') {
+                        // Para fechas, obtener desde y hasta
+                        const inputDesde = document.getElementById(`filtro_${campo.idcampo}_desde`);
+                        const inputHasta = document.getElementById(`filtro_${campo.idcampo}_hasta`);
+                        if (inputDesde && inputDesde.value) {
+                            filtros[`${campo.idcampo}_desde`] = inputDesde.value;
+                        }
+                        if (inputHasta && inputHasta.value) {
+                            filtros[`${campo.idcampo}_hasta`] = inputHasta.value;
+                        }
+                    } else {
+                        const input = document.getElementById(`filtro_${campo.idcampo}`);
+                        if (input && input.value) {
+                            filtros[campo.idcampo] = input.value;
+                        }
+                    }
+                });
+                
+                // Obtener registros del formulario
+                const response = await fetchWithCacheBusting(`../api/registro/${formularioSeleccionado.idformulario}`, {
+                    headers: getAuthHeaders()
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    let registros = data.data;
+                    
+                    // Aplicar filtros
+                    registros = await filtrarRegistros(registros, filtros);
+                    
+                    registrosFiltrados = registros;
+                    mostrarResultados(registros);
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="100%" class="text-center text-danger">Error al cargar los registros</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error al generar reporte:', error);
+                const tbody = document.getElementById('tablaResultados');
+                tbody.innerHTML = '<tr><td colspan="100%" class="text-center text-danger">Error al generar el reporte: ' + error.message + '</td></tr>';
+                alert('Error al generar el reporte');
+            }
+        }
+        
+        async function filtrarRegistros(registros, filtros) {
+            const registrosFiltrados = [];
+            
+            // Si no hay filtros, obtener todos los registros completos
+            if (Object.keys(filtros).length === 0) {
+                const promesas = registros.map(registro => 
+                    fetchWithCacheBusting(`../api/registro/detalle/${registro.idregistro}`, {
+                        headers: getAuthHeaders()
+                    }).then(res => res.json())
+                );
+                
+                const resultados = await Promise.all(promesas);
+                resultados.forEach((data, index) => {
+                    if (data.success && data.data) {
+                        registrosFiltrados.push(data.data);
+                    }
+                });
+                
+                return registrosFiltrados;
+            }
+            
+            // Si hay filtros, procesar uno por uno para aplicar filtros
+            for (const registro of registros) {
+                // Obtener datos completos del registro
+                try {
+                    const response = await fetchWithCacheBusting(`../api/registro/detalle/${registro.idregistro}`, {
+                        headers: getAuthHeaders()
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success && data.data) {
+                        const registroCompleto = data.data;
+                        let cumpleFiltros = true;
+                        
+                        // Verificar cada filtro
+                        for (const [key, valorFiltro] of Object.entries(filtros)) {
+                            if (!valorFiltro) continue;
+                            
+                            // Manejar filtros de fecha (desde/hasta)
+                            let idcampo = key;
+                            let esDesde = false;
+                            let esHasta = false;
+                            
+                            if (key.endsWith('_desde')) {
+                                idcampo = parseInt(key.replace('_desde', ''));
+                                esDesde = true;
+                            } else if (key.endsWith('_hasta')) {
+                                idcampo = parseInt(key.replace('_hasta', ''));
+                                esHasta = true;
+                            } else {
+                                idcampo = parseInt(key);
+                            }
+                            
+                            const campo = camposCabecera.find(c => c.idcampo == idcampo);
+                            if (!campo) {
+                                continue;
+                            }
+                            
+                            // Para campos de fecha, manejar desde y hasta juntos
+                            if ((campo.tipo_campo === 'fecha' || campo.tipo_campo === 'date') && (esDesde || esHasta)) {
+                                const dato = registroCompleto.datos_maestro.find(d => d.idcampo == idcampo);
+                                if (!dato || !dato.valor) {
+                                    cumpleFiltros = false;
+                                    break;
+                                }
+                                
+                                const fechaRegistro = new Date(dato.valor).toISOString().split('T')[0];
+                                const fechaDesde = filtros[`${idcampo}_desde`] || null;
+                                const fechaHasta = filtros[`${idcampo}_hasta`] || null;
+                                
+                                if (fechaDesde && fechaRegistro < fechaDesde) {
+                                    cumpleFiltros = false;
+                                    break;
+                                }
+                                if (fechaHasta && fechaRegistro > fechaHasta) {
+                                    cumpleFiltros = false;
+                                    break;
+                                }
+                                
+                                // Continuar con el siguiente filtro (ya procesamos este campo)
+                                continue;
+                            }
+                            
+                            const dato = registroCompleto.datos_maestro.find(d => d.idcampo == idcampo);
+                            if (!dato) {
+                                cumpleFiltros = false;
+                                break;
+                            }
+                            
+                            const valorRegistro = dato.valor || '';
+                            
+                            // Aplicar filtro según tipo de campo
+                            switch (campo.tipo_campo) {
+                                case 'texto':
+                                case 'email':
+                                case 'textarea':
+                                    if (!valorRegistro.toLowerCase().includes(valorFiltro.toLowerCase())) {
+                                        cumpleFiltros = false;
+                                    }
+                                    break;
+                                
+                                case 'numero':
+                                case 'calculado':
+                                    if (parseFloat(valorRegistro) !== parseFloat(valorFiltro)) {
+                                        cumpleFiltros = false;
+                                    }
+                                    break;
+                                
+                                case 'select':
+                                case 'asociado':
+                                    if (valorRegistro.toString() !== valorFiltro.toString()) {
+                                        cumpleFiltros = false;
+                                    }
+                                    break;
+                                
+                                default:
+                                    if (valorRegistro !== valorFiltro) {
+                                        cumpleFiltros = false;
+                                    }
+                            }
+                            
+                            if (!cumpleFiltros) break;
+                        }
+                        
+                        if (cumpleFiltros) {
+                            registrosFiltrados.push(registroCompleto);
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error al obtener detalle del registro:', error);
+                }
+            }
+            
+            return registrosFiltrados;
+        }
+        
+        function mostrarResultados(registros) {
+            const card = document.getElementById('cardResultados');
+            const tbody = document.getElementById('tablaResultados');
+            const header = document.getElementById('tablaHeader');
+            
+            card.style.display = 'block';
+            document.getElementById('totalRegistros').textContent = registros.length;
+            document.getElementById('btnExportar').style.display = 'block';
+            
+            // Generar encabezado de tabla
+            let headerHTML = '<tr><th>ID</th><th>Fecha</th>';
+            camposCabecera.forEach(campo => {
+                headerHTML += `<th>${campo.etiqueta}</th>`;
+            });
+            headerHTML += '</tr>';
+            header.innerHTML = headerHTML;
+            
+            // Generar filas
+            tbody.innerHTML = '';
+            
+            if (registros.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${2 + camposCabecera.length}" class="text-center">No se encontraron registros</td></tr>`;
+                return;
+            }
+            
+            registros.forEach(registro => {
+                const tr = document.createElement('tr');
+                const fecha = new Date(registro.fecha_registro).toLocaleString('es-ES');
+                
+                let filaHTML = `<td>${registro.idregistro}</td><td>${fecha}</td>`;
+                
+                // Crear mapa de datos maestro
+                const datosMap = new Map();
+                if (registro.datos_maestro) {
+                    registro.datos_maestro.forEach(dato => {
+                        datosMap.set(dato.idcampo, dato);
+                    });
+                }
+                
+                // Agregar columnas de campos cabecera
+                camposCabecera.forEach(campo => {
+                    const dato = datosMap.get(campo.idcampo);
+                    let valor = dato && dato.valor ? dato.valor : '-';
+                    
+                    // Formatear números
+                    if (campo.tipo_campo === 'numero' || campo.tipo_campo === 'calculado') {
+                        const num = parseFloat(valor);
+                        if (!isNaN(num)) {
+                            valor = num.toLocaleString('es-ES', {
+                                minimumFractionDigits: 0,
+                                maximumFractionDigits: 2
+                            });
+                        }
+                    }
+                    
+                    // Formatear fechas
+                    if ((campo.tipo_campo === 'fecha' || campo.tipo_campo === 'date') && valor && valor !== '-') {
+                        try {
+                            const fecha = new Date(valor);
+                            valor = fecha.toLocaleDateString('es-ES');
+                        } catch (e) {
+                            // Mantener valor original si no se puede parsear
+                        }
+                    }
+                    
+                    filaHTML += `<td>${valor}</td>`;
+                });
+                
+                tr.innerHTML = filaHTML;
+                tbody.appendChild(tr);
+            });
+            
+            feather.replace();
+        }
+        
+        function limpiarFiltros() {
+            document.getElementById('formFiltros').reset();
+            document.getElementById('cardResultados').style.display = 'none';
+            document.getElementById('btnExportar').style.display = 'none';
+            registrosFiltrados = [];
+        }
+        
+        function exportarReporte() {
+            if (registrosFiltrados.length === 0) {
+                alert('No hay registros para exportar');
+                return;
+            }
+            
+            // Crear CSV
+            let csv = 'ID Registro,Fecha Registro';
+            
+            // Agregar encabezados de campos cabecera
+            camposCabecera.forEach(campo => {
+                csv += `,"${campo.etiqueta}"`;
+            });
+            
+            csv += '\n';
+            
+            // Agregar datos
+            registrosFiltrados.forEach(registro => {
+                const fecha = new Date(registro.fecha_registro).toLocaleString('es-ES');
+                csv += `${registro.idregistro},"${fecha}"`;
+                
+                // Crear mapa de datos maestro
+                const datosMap = new Map();
+                if (registro.datos_maestro) {
+                    registro.datos_maestro.forEach(dato => {
+                        datosMap.set(dato.idcampo, dato.valor || '');
+                    });
+                }
+                
+                camposCabecera.forEach(campo => {
+                    const valor = datosMap.get(campo.idcampo) || '';
+                    csv += `,"${valor.toString().replace(/"/g, '""')}"`;
+                });
+                
+                csv += '\n';
+            });
+            
+            // Descargar archivo
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            const nombreFormulario = formularioSeleccionado ? formularioSeleccionado.nombre.replace(/[^a-z0-9]/gi, '_') : 'reporte';
+            link.setAttribute('download', `reporte_${nombreFormulario}_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        function cerrarSesion() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('iduser');
+            localStorage.removeItem('idcliente');
+            localStorage.removeItem('IdRole');
+            localStorage.removeItem('NombreUsuario');
+            localStorage.removeItem('owner');
+            window.location.href = 'page-signin.html';
+        }
+        
+        function getAuthHeaders() {
+            const token = localStorage.getItem('token');
+            return {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            };
+        }
+        
+        document.addEventListener('DOMContentLoaded', inicializarApp);
+    </script>
+</body>
+</html>
+

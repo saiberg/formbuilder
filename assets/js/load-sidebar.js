@@ -46,6 +46,7 @@ async function loadSidebar() {
             // Ocultar opciones que no son para usuarios normales
             if (!tieneAccesoAdmin) {
                 hideElement('nav-link-formularios'); // Crear formulario
+                hideElement('nav-link-reportes'); // Reportes
                 hideElement('nav-link-clientes'); // Clientes
                 hideElement('nav-link-usuarios'); // Usuarios
             } else if (isAdmin) {
@@ -61,6 +62,7 @@ async function loadSidebar() {
                 setLink('nav-link-index', 'index.html');
                 if (tieneAccesoAdmin) {
                     setLink('nav-link-formularios', 'pages/formularios-crear.html');
+                    setLink('nav-link-reportes', 'pages/reportes.html');
                     if (isSuperuser) {
                         setLink('nav-link-clientes', 'pages/clientes-listar.html');
                     }
@@ -72,6 +74,7 @@ async function loadSidebar() {
                 setLink('nav-link-index', '../index.html');
                 if (tieneAccesoAdmin) {
                     setLink('nav-link-formularios', 'formularios-crear.html');
+                    setLink('nav-link-reportes', 'reportes.html');
                     if (isSuperuser) {
                         setLink('nav-link-clientes', 'clientes-listar.html');
                     }
@@ -142,6 +145,10 @@ function getCurrentPage() {
     
     if (filename.includes('clientes-crear')) {
         return 'clientes-listar'; // Comparte el mismo menú
+    }
+    
+    if (filename.includes('reportes')) {
+        return 'reportes';
     }
     
     return 'index';

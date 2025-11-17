@@ -27,6 +27,16 @@ class ClienteController extends BaseController {
             return;
         }
         
+        // Endpoints especiales que permiten acceso a admin para obtener su cliente
+        if ($method === 'GET' && count($pathParts) > 1 && is_numeric($pathParts[1])) {
+            $idcliente = (int)$pathParts[1];
+            // Si es admin y está consultando su propio cliente, permitir
+            if ($user['IdRole'] == 1 && isset($user['idcliente']) && $user['idcliente'] == $idcliente) {
+                $this->getById($idcliente);
+                return;
+            }
+        }
+        
         // Solo superuser (IdRole = 3) puede acceder a clientes
         if ($user['IdRole'] != 3) {
             $this->sendError('No tiene permisos para gestionar clientes', 403);
