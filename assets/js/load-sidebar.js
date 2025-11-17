@@ -60,6 +60,7 @@ async function loadSidebar() {
                 const headline = document.getElementById('sidebar-logo-headline');
                 if (headline) headline.style.display = 'block';
                 setLink('nav-link-index', 'index.html');
+                setLink('nav-link-documentacion', 'pages/documentacion.html');
                 if (tieneAccesoAdmin) {
                     setLink('nav-link-formularios', 'pages/formularios-crear.html');
                     setLink('nav-link-reportes', 'pages/reportes.html');
@@ -72,6 +73,7 @@ async function loadSidebar() {
                 // Estamos en una página dentro de pages/
                 setLink('sidebar-logo-link', '../index.html');
                 setLink('nav-link-index', '../index.html');
+                setLink('nav-link-documentacion', 'documentacion.html');
                 if (tieneAccesoAdmin) {
                     setLink('nav-link-formularios', 'formularios-crear.html');
                     setLink('nav-link-reportes', 'reportes.html');
@@ -149,6 +151,10 @@ function getCurrentPage() {
     
     if (filename.includes('reportes')) {
         return 'reportes';
+    }
+    
+    if (filename.includes('documentacion')) {
+        return 'documentacion';
     }
     
     return 'index';

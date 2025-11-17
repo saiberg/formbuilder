@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>FormBuilder - Documentación</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+    
+    <link href="../lib/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../lib/@fortawesome/fontawesome-free/css/all.min.css" rel="stylesheet">
+    <link href="../assets/css/cassie.css" rel="stylesheet">
+    <link href="../assets/css/dashboard.css" rel="stylesheet">
+    
+    <script src="../assets/js/token-validation.js"></script>
+    <script src="../assets/js/auth-protection.js"></script>
+    
+    <style>
+        .doc-section {
+            margin-bottom: 3rem;
+        }
+        .doc-section h2 {
+            color: #667eea;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .doc-section h3 {
+            color: #4a5568;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+        }
+        .doc-section h4 {
+            color: #718096;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .feature-card {
+            border-left: 4px solid #667eea;
+            padding-left: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .role-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+        .role-superuser {
+            background-color: #f6ad55;
+            color: #fff;
+        }
+        .role-admin {
+            background-color: #4299e1;
+            color: #fff;
+        }
+        .role-usuario {
+            background-color: #48bb78;
+            color: #fff;
+        }
+        .code-block {
+            background-color: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.25rem;
+            padding: 1rem;
+            margin: 1rem 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+        }
+        .step-list {
+            counter-reset: step-counter;
+            list-style: none;
+            padding-left: 0;
+        }
+        .step-list li {
+            counter-increment: step-counter;
+            margin-bottom: 1rem;
+            padding-left: 2.5rem;
+            position: relative;
+        }
+        .step-list li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            background-color: #667eea;
+            color: white;
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.875rem;
+        }
+        .table-of-contents {
+            background-color: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .table-of-contents ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        .table-of-contents li {
+            margin-bottom: 0.5rem;
+        }
+        .table-of-contents a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        .table-of-contents a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <!-- El sidebar se carga dinámicamente -->
+    </div>
+    
+    <div class="content content-page">
+        <div class="header">
+            <div class="header-left">
+                <a href="#" class="burger-menu" id="menuToggle">
+                    <i data-feather="menu"></i>
+                </a>
+            </div>
+            <div class="header-right">
+                <div class="dropdown dropdown-loggeduser">
+                    <a href="" class="dropdown-link" data-toggle="dropdown">
+                        <div class="avatar avatar-sm">
+                            <span class="avatar-initial rounded-circle bg-primary nombre-usuario-initial">U</span>
+                        </div>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <div class="dropdown-menu-header">
+                            <h6 class="nombre-usuario">Usuario</h6>
+                        </div>
+                        <div class="dropdown-menu-body">
+                            <a onclick="cerrarSesion()" class="dropdown-item"><i data-feather="log-out"></i> Cerrar Sesión</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-header">
+            <div>
+                <h4 class="content-title">Documentación del Sistema</h4>
+            </div>
+        </div>
+        
+        <div class="content-body">
+            <div class="container-fluid">
+                <!-- Tabla de Contenidos -->
+                <div class="table-of-contents">
+                    <h5><i data-feather="list"></i> Tabla de Contenidos</h5>
+                    <ul>
+                        <li><a href="#introduccion">1. Introducción</a></li>
+                        <li><a href="#inicio-sesion">2. Inicio de Sesión</a></li>
+                        <li><a href="#roles-usuario">3. Roles de Usuario</a></li>
+                        <li><a href="#crear-formularios">4. Crear Formularios</a></li>
+                        <li><a href="#llenar-formularios">5. Llenar Formularios</a></li>
+                        <li><a href="#dashboard">6. Dashboard y Visualización</a></li>
+                        <li><a href="#reportes">7. Generar Reportes</a></li>
+                        <li><a href="#gestion-usuarios">8. Gestión de Usuarios</a></li>
+                        <li><a href="#gestion-clientes">9. Gestión de Clientes</a></li>
+                        <li><a href="#tipos-campos">10. Tipos de Campos</a></li>
+                        <li><a href="#preguntas-frecuentes">11. Preguntas Frecuentes</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Sección 1: Introducción -->
+                <div class="doc-section" id="introduccion">
+                    <h2>1. Introducción</h2>
+                    <p>
+                        <strong>FormBuilder</strong> es un sistema completo para crear y gestionar formularios dinámicos tipo maestro-detalle. 
+                        Permite a los usuarios crear formularios personalizados con diferentes tipos de campos, llenarlos con datos, 
+                        visualizar estadísticas y generar reportes.
+                    </p>
+                    <div class="feature-card">
+                        <h5>Características Principales</h5>
+                        <ul>
+                            <li>Creación dinámica de formularios personalizados</li>
+                            <li>Sistema maestro-detalle para datos estructurados</li>
+                            <li>Múltiples tipos de campos (texto, número, fecha, select, etc.)</li>
+                            <li>Dashboard con estadísticas y gráficos</li>
+                            <li>Generación de reportes con filtros avanzados</li>
+                            <li>Control de permisos por roles de usuario</li>
+                            <li>Exportación de datos a CSV</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- Sección 2: Inicio de Sesión -->
+                <div class="doc-section" id="inicio-sesion">
+                    <h2>2. Inicio de Sesión</h2>
+                    <p>Para acceder al sistema, necesitas tener credenciales de usuario válidas.</p>
+                    <ol class="step-list">
+                        <li>
+                            <strong>Accede a la página de inicio de sesión</strong><br>
+                            Navega a la página de login del sistema.
+                        </li>
+                        <li>
+                            <strong>Ingresa tus credenciales</strong><br>
+                            Introduce tu nombre de usuario y contraseña en los campos correspondientes.
+                        </li>
+                        <li>
+                            <strong>Haz clic en "Iniciar Sesión"</strong><br>
+                            Si las credenciales son correctas, serás redirigido al dashboard principal.
+                        </li>
+                    </ol>
+                    <div class="alert alert-info">
+                        <i data-feather="info"></i> <strong>Nota:</strong> Si olvidaste tu contraseña, contacta al administrador del sistema.
+                    </div>
+                </div>
+                
+                <!-- Sección 3: Roles de Usuario -->
+                <div class="doc-section" id="roles-usuario">
+                    <h2>3. Roles de Usuario</h2>
+                    <p>El sistema tiene tres tipos de roles con diferentes niveles de acceso:</p>
+                    
+                    <h3>Super Usuario <span class="role-badge role-superuser">Superuser</span></h3>
+                    <p>El rol con más privilegios en el sistema:</p>
+                    <ul>
+                        <li>Puede crear y gestionar formularios de cualquier cliente</li>
+                        <li>Puede gestionar clientes (crear, editar, eliminar)</li>
+                        <li>Puede gestionar usuarios (crear, editar, eliminar)</li>
+                        <li>Puede generar reportes de cualquier cliente</li>
+                        <li>Acceso completo a todas las funcionalidades</li>
+                    </ul>
+                    
+                    <h3>Administrador <span class="role-badge role-admin">Admin</span></h3>
+                    <p>Gestiona los formularios y usuarios de su cliente asignado:</p>
+                    <ul>
+                        <li>Puede crear y gestionar formularios de su cliente</li>
+                        <li>Puede gestionar usuarios de su cliente</li>
+                        <li>Puede generar reportes de su cliente</li>
+                        <li>No puede gestionar clientes</li>
+                    </ul>
+                    
+                    <h3>Usuario <span class="role-badge role-usuario">Usuario</span></h3>
+                    <p>Rol básico para llenar y visualizar formularios:</p>
+                    <ul>
+                        <li>Puede llenar formularios de su cliente</li>
+                        <li>Puede ver dashboards de formularios</li>
+                        <li>Puede editar sus propios registros</li>
+                        <li>No puede crear formularios ni gestionar usuarios</li>
+                    </ul>
+                </div>
+                
+                <!-- Sección 4: Crear Formularios -->
+                <div class="doc-section" id="crear-formularios">
+                    <h2>4. Crear Formularios <span class="role-badge role-admin">Admin</span> <span class="role-badge role-superuser">Superuser</span></h2>
+                    <p>Los administradores y super usuarios pueden crear formularios personalizados.</p>
+                    
+                    <h3>Pasos para Crear un Formulario</h3>
+                    <ol class="step-list">
+                        <li>
+                            <strong>Accede a "Crear Formulario"</strong><br>
+                            Desde el menú lateral, selecciona "Crear Formulario".
+                        </li>
+                        <li>
+                            <strong>Completa la información básica</strong><br>
+                            <ul>
+                                <li><strong>Nombre:</strong> Nombre descriptivo del formulario</li>
+                                <li><strong>Descripción:</strong> Descripción opcional del formulario</li>
+                                <li><strong>Layout:</strong> Selecciona "Vertical" o "Horizontal" para el diseño</li>
+                            </ul>
+                        </li>
+                        <li>
+                            <strong>Agrega Campos de Cabecera (Maestro)</strong><br>
+                            Los campos de cabecera son los datos principales del registro. Puedes agregar múltiples campos:
+                            <ul>
+                                <li>Haz clic en "Agregar Campo Maestro"</li>
+                                <li>Selecciona el tipo de campo (ver sección "Tipos de Campos")</li>
+                                <li>Completa la etiqueta y configuración del campo</li>
+                                <li>Marca como "Requerido" si es necesario</li>
+                            </ul>
+                        </li>
+                        <li>
+                            <strong>Agrega Campos de Detalle (Opcional)</strong><br>
+                            Los campos de detalle permiten agregar múltiples filas de datos:
+                            <ul>
+                                <li>Haz clic en "Agregar Campo Detalle"</li>
+                                <li>Configura los campos igual que los de cabecera</li>
+                                <li>Al llenar el formulario, podrás agregar múltiples filas de detalle</li>
+                            </ul>
+                        </li>
+                        <li>
+                            <strong>Guarda el Formulario</strong><br>
+                            Haz clic en "Guardar Formulario" para crear el formulario.
+                        </li>
+                    </ol>
+                    
+                    <div class="alert alert-warning">
+                        <i data-feather="alert-triangle"></i> <strong>Importante:</strong> Cada usuario tiene límites de campos (maestro y detalle) según su configuración. 
+                        Verifica que no excedas estos límites al crear formularios.
+                    </div>
+                </div>
+                
+                <!-- Sección 5: Llenar Formularios -->
+                <div class="doc-section" id="llenar-formularios">
+                    <h2>5. Llenar Formularios</h2>
+                    <p>Todos los usuarios pueden llenar formularios de su cliente asignado.</p>
+                    
+                    <h3>Pasos para Llenar un Formulario</h3>
+                    <ol class="step-list">
+                        <li>
+                            <strong>Selecciona un Formulario</strong><br>
+                            Desde el dashboard principal, haz clic en el formulario que deseas llenar.
+                        </li>
+                        <li>
+                            <strong>Completa los Campos de Cabecera</strong><br>
+                            Llena todos los campos requeridos (marcados con *) en la sección de cabecera.
+                        </li>
+                        <li>
+                            <strong>Agrega Registros de Detalle (Si aplica)</strong><br>
+                            Si el formulario tiene campos de detalle:
+                            <ul>
+                                <li>Haz clic en "Agregar Fila" para agregar una nueva fila</li>
+                                <li>Completa los campos de cada fila</li>
+                                <li>Puedes eliminar filas haciendo clic en el botón de eliminar</li>
+                            </ul>
+                        </li>
+                        <li>
+                            <strong>Guarda el Registro</strong><br>
+                            Haz clic en "Guardar Registro" para guardar los datos.
+                        </li>
+                    </ol>
+                    
+                    <h3>Editar Registros</h3>
+                    <p>Puedes editar tus propios registros o, si eres administrador/super usuario, cualquier registro de tu cliente:</p>
+                    <ul>
+                        <li>Desde el dashboard del formulario, localiza el registro que deseas editar</li>
+                        <li>Haz clic en el botón de editar (ícono de lápiz)</li>
+                        <li>Modifica los campos necesarios</li>
+                        <li>Guarda los cambios</li>
+                    </ul>
+                </div>
+                
+                <!-- Sección 6: Dashboard -->
+                <div class="doc-section" id="dashboard">
+                    <h2>6. Dashboard y Visualización</h2>
+                    <p>El dashboard te permite visualizar estadísticas y datos de los formularios.</p>
+                    
+                    <h3>Estadísticas Disponibles</h3>
+                    <ul>
+                        <li><strong>Total de Registros:</strong> Cantidad total de registros en el formulario</li>
+                        <li><strong>Registros Hoy:</strong> Registros creados en el día actual</li>
+                        <li><strong>Registros Esta Semana:</strong> Registros de la semana actual</li>
+                        <li><strong>Registros Este Mes:</strong> Registros del mes actual</li>
+                        <li><strong>Promedio Diario:</strong> Promedio de registros por día en los últimos 30 días</li>
+                        <li><strong>Último Registro:</strong> Fecha del registro más reciente</li>
+                    </ul>
+                    
+                    <h3>Gráficos</h3>
+                    <ul>
+                        <li><strong>Registros por Mes:</strong> Gráfico de barras mostrando los registros de los últimos 12 meses</li>
+                        <li><strong>Registros por Día:</strong> Gráfico de línea mostrando los registros de los últimos 30 días</li>
+                    </ul>
+                    
+                    <h3>Tabla de Registros</h3>
+                    <p>La tabla muestra los registros con las siguientes funcionalidades:</p>
+                    <ul>
+                        <li><strong>Búsqueda:</strong> Busca registros por ID o fecha</li>
+                        <li><strong>Paginación:</strong> Navega entre páginas de registros</li>
+                        <li><strong>Ver Detalle:</strong> Haz clic en el ícono de ojo para ver el detalle completo</li>
+                        <li><strong>Editar:</strong> Haz clic en el ícono de lápiz para editar el registro</li>
+                        <li><strong>Exportar CSV:</strong> Exporta los registros filtrados a un archivo CSV</li>
+                    </ul>
+                </div>
+                
+                <!-- Sección 7: Reportes -->
+                <div class="doc-section" id="reportes">
+                    <h2>7. Generar Reportes <span class="role-badge role-admin">Admin</span> <span class="role-badge role-superuser">Superuser</span></h2>
+                    <p>Los administradores y super usuarios pueden generar reportes con filtros avanzados.</p>
+                    
+                    <h3>Pasos para Generar un Reporte</h3>
+                    <ol class="step-list">
+                        <li>
+                            <strong>Selecciona el Cliente</strong><br>
+                            <ul>
+                                <li><strong>Super Usuario:</strong> Selecciona el cliente del cual deseas generar el reporte</li>
+                                <li><strong>Administrador:</strong> El cliente se selecciona automáticamente (tu cliente asignado)</li>
+                            </ul>
+                        </li>
+                        <li>
+                            <strong>Selecciona el Formulario</strong><br>
+                            Elige el formulario del cual deseas generar el reporte.
+                        </li>
+                        <li>
+                            <strong>Configura los Filtros</strong><br>
+                            Se mostrarán filtros dinámicos basados en los campos de cabecera del formulario:
+                            <ul>
+                                <li><strong>Texto/Email/Textarea:</strong> Búsqueda parcial (contiene el texto)</li>
+                                <li><strong>Número/Calculado:</strong> Búsqueda exacta</li>
+                                <li><strong>Fecha:</strong> Rango de fechas (desde/hasta)</li>
+                                <li><strong>Select:</strong> Selección de una opción específica</li>
+                                <li><strong>Asociado:</strong> Selección de un registro asociado</li>
+                            </ul>
+                        </li>
+                        <li>
+                            <strong>Genera el Reporte</strong><br>
+                            Haz clic en "Generar Reporte" para ver los resultados filtrados.
+                        </li>
+                        <li>
+                            <strong>Exporta los Resultados (Opcional)</strong><br>
+                            Haz clic en "Exportar CSV" para descargar los resultados en formato CSV.
+                        </li>
+                    </ol>
+                    
+                    <div class="alert alert-info">
+                        <i data-feather="info"></i> <strong>Tip:</strong> Puedes combinar múltiples filtros para obtener resultados más específicos. 
+                        Los filtros se aplican con lógica AND (todos deben cumplirse).
+                    </div>
+                </div>
+                
+                <!-- Sección 8: Gestión de Usuarios -->
+                <div class="doc-section" id="gestion-usuarios">
+                    <h2>8. Gestión de Usuarios <span class="role-badge role-admin">Admin</span> <span class="role-badge role-superuser">Superuser</span></h2>
+                    <p>Los administradores pueden gestionar usuarios de su cliente, y los super usuarios pueden gestionar todos los usuarios.</p>
+                    
+                    <h3>Crear un Nuevo Usuario</h3>
+                    <ol class="step-list">
+                        <li>Accede a "Usuarios" en el menú lateral</li>
+                        <li>Haz clic en "Crear Usuario"</li>
+                        <li>Completa el formulario:
+                            <ul>
+                                <li><strong>Nombre de Usuario:</strong> Identificador único para el login</li>
+                                <li><strong>Contraseña:</strong> Contraseña segura para el usuario</li>
+                                <li><strong>Nombre Completo:</strong> Nombre del usuario</li>
+                                <li><strong>Rol:</strong> Selecciona el rol (Usuario, Administrador, Super Usuario)</li>
+                                <li><strong>Cliente:</strong> Asigna el cliente (solo super usuario puede cambiar esto)</li>
+                                <li><strong>Límite Campos Maestro:</strong> Máximo de campos maestro que puede crear</li>
+                                <li><strong>Límite Campos Detalle:</strong> Máximo de campos detalle que puede crear</li>
+                            </ul>
+                        </li>
+                        <li>Haz clic en "Guardar Usuario"</li>
+                    </ol>
+                    
+                    <h3>Editar un Usuario</h3>
+                    <ol class="step-list">
+                        <li>Desde la lista de usuarios, haz clic en el botón de editar</li>
+                        <li>Modifica los campos necesarios</li>
+                        <li>Guarda los cambios</li>
+                    </ol>
+                    
+                    <h3>Eliminar un Usuario</h3>
+                    <p>Los usuarios se eliminan de forma lógica (soft delete), lo que significa que se desactivan pero no se eliminan de la base de datos.</p>
+                </div>
+                
+                <!-- Sección 9: Gestión de Clientes -->
+                <div class="doc-section" id="gestion-clientes">
+                    <h2>9. Gestión de Clientes <span class="role-badge role-superuser">Superuser</span></h2>
+                    <p>Solo los super usuarios pueden gestionar clientes.</p>
+                    
+                    <h3>Crear un Nuevo Cliente</h3>
+                    <ol class="step-list">
+                        <li>Accede a "Clientes" en el menú lateral</li>
+                        <li>Haz clic en "Crear Cliente"</li>
+                        <li>Completa el formulario:
+                            <ul>
+                                <li><strong>RUT:</strong> RUT único del cliente</li>
+                                <li><strong>Nombre:</strong> Nombre del cliente</li>
+                                <li><strong>Teléfono:</strong> Teléfono de contacto (opcional)</li>
+                                <li><strong>Dirección:</strong> Dirección del cliente (opcional)</li>
+                            </ul>
+                        </li>
+                        <li>Haz clic en "Guardar Cliente"</li>
+                    </ol>
+                    
+                    <h3>Editar un Cliente</h3>
+                    <p>Desde la lista de clientes, puedes editar la información de cualquier cliente haciendo clic en el botón de editar.</p>
+                    
+                    <h3>Eliminar un Cliente</h3>
+                    <p>Los clientes solo pueden eliminarse si no tienen usuarios activos asociados. La eliminación es lógica (soft delete).</p>
+                </div>
+                
+                <!-- Sección 10: Tipos de Campos -->
+                <div class="doc-section" id="tipos-campos">
+                    <h2>10. Tipos de Campos</h2>
+                    <p>El sistema soporta diferentes tipos de campos para crear formularios personalizados:</p>
+                    
+                    <h3>Campos de Texto</h3>
+                    <ul>
+                        <li><strong>Texto:</strong> Campo de texto simple de una línea</li>
+                        <li><strong>Email:</strong> Campo de texto con validación de formato de email</li>
+                        <li><strong>Textarea:</strong> Campo de texto multilínea para textos largos</li>
+                    </ul>
+                    
+                    <h3>Campos Numéricos</h3>
+                    <ul>
+                        <li><strong>Número:</strong> Campo numérico (enteros o decimales)</li>
+                        <li><strong>Calculado:</strong> Campo numérico que se calcula automáticamente usando una fórmula</li>
+                    </ul>
+                    
+                    <h3>Campos de Fecha</h3>
+                    <ul>
+                        <li><strong>Fecha:</strong> Selector de fecha con calendario</li>
+                    </ul>
+                    
+                    <h3>Campos de Selección</h3>
+                    <ul>
+                        <li><strong>Select:</strong> Lista desplegable con opciones predefinidas. Debes especificar las opciones al crear el campo</li>
+                    </ul>
+                    
+                    <h3>Campos Especiales</h3>
+                    <ul>
+                        <li><strong>Asociado:</strong> Campo que permite asociar un registro de otro formulario. Debes seleccionar el formulario asociado al crear el campo</li>
+                    </ul>
+                    
+                    <h3>Configuración de Campos</h3>
+                    <ul>
+                        <li><strong>Requerido:</strong> Marca el campo como obligatorio</li>
+                        <li><strong>Orden:</strong> Define el orden en que aparecerán los campos</li>
+                        <li><strong>Validación:</strong> Reglas adicionales de validación según el tipo de campo</li>
+                    </ul>
+                </div>
+                
+                <!-- Sección 11: Preguntas Frecuentes -->
+                <div class="doc-section" id="preguntas-frecuentes">
+                    <h2>11. Preguntas Frecuentes</h2>
+                    
+                    <h3>¿Puedo editar un formulario después de crearlo?</h3>
+                    <p>Sí, los administradores y super usuarios pueden editar formularios existentes. Accede al formulario desde el dashboard y haz clic en "Editar Formulario".</p>
+                    
+                    <h3>¿Qué pasa si elimino un campo de un formulario que ya tiene datos?</h3>
+                    <p>Los datos existentes no se eliminan, pero el campo dejará de aparecer en el formulario. Los datos históricos se mantienen en la base de datos.</p>
+                    
+                    <h3>¿Puedo exportar todos los registros de un formulario?</h3>
+                    <p>Sí, desde el dashboard del formulario puedes exportar los registros a CSV. También puedes usar la función de reportes para exportar registros filtrados.</p>
+                    
+                    <h3>¿Cómo funcionan los campos calculados?</h3>
+                    <p>Los campos calculados usan fórmulas matemáticas que pueden referenciar otros campos del formulario. Por ejemplo: <code>campo1 + campo2</code> o <code>campo1 * 0.19</code>.</p>
+                    
+                    <h3>¿Puedo cambiar mi contraseña?</h3>
+                    <p>Sí, desde el menú de usuario puedes acceder a la opción de cambiar contraseña.</p>
+                    
+                    <h3>¿Qué es un campo asociado?</h3>
+                    <p>Un campo asociado permite vincular un registro de otro formulario. Por ejemplo, si tienes un formulario de "Órdenes de Compra" y otro de "Proveedores", puedes asociar cada orden con un proveedor.</p>
+                    
+                    <h3>¿Hay límites en la cantidad de registros que puedo crear?</h3>
+                    <p>No hay límites en la cantidad de registros, pero cada usuario tiene límites en la cantidad de campos que puede crear en los formularios (maestro y detalle).</p>
+                    
+                    <h3>¿Los datos se respaldan automáticamente?</h3>
+                    <p>El sistema guarda todos los datos en la base de datos. Se recomienda realizar respaldos periódicos de la base de datos según las políticas de tu organización.</p>
+                </div>
+                
+                <!-- Pie de Página -->
+                <div class="doc-section">
+                    <div class="alert alert-success">
+                        <h5><i data-feather="help-circle"></i> ¿Necesitas más ayuda?</h5>
+                        <p>Si tienes preguntas adicionales o encuentras algún problema, contacta al administrador del sistema o al equipo de soporte técnico.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../lib/jquery/jquery.min.js"></script>
+    <script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="../lib/feather-icons/feather.min.js"></script>
+    <script src="../lib/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+    <script src="../assets/js/fetch-utils.js"></script>
+    <script src="../assets/js/load-sidebar.js"></script>
+    <script src="../assets/js/menu-toggle.js"></script>
+    
+    <script>
+        async function inicializarApp() {
+            try {
+                const tokenValido = await validarToken();
+                if (!tokenValido) {
+                    return;
+                }
+                
+                document.body.classList.add('content-visible');
+                actualizarInfoUsuario();
+                
+                // Smooth scroll para los enlaces de la tabla de contenidos
+                document.querySelectorAll('.table-of-contents a').forEach(anchor => {
+                    anchor.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        const target = document.querySelector(this.getAttribute('href'));
+                        if (target) {
+                            target.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'start'
+                            });
+                        }
+                    });
+                });
+                
+                feather.replace();
+            } catch (error) {
+                console.error('Error:', error);
+                window.location.href = 'page-signin.html';
+            }
+        }
+        
+        function actualizarInfoUsuario() {
+            const nombre = localStorage.getItem('NombreUsuario') || localStorage.getItem('owner') || 'Usuario';
+            const inicial = nombre.charAt(0).toUpperCase();
+            document.querySelectorAll('.nombre-usuario').forEach(el => el.textContent = nombre);
+            document.querySelectorAll('.nombre-usuario-initial').forEach(el => el.textContent = inicial);
+        }
+        
+        function cerrarSesion() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('iduser');
+            localStorage.removeItem('idcliente');
+            localStorage.removeItem('IdRole');
+            localStorage.removeItem('NombreUsuario');
+            localStorage.removeItem('owner');
+            window.location.href = 'page-signin.html';
+        }
+        
+        document.addEventListener('DOMContentLoaded', inicializarApp);
+    </script>
+</body>
+</html>
+
